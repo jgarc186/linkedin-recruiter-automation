@@ -51,6 +51,8 @@ export interface WebhookReplyPayload {
   user_choice: 'not_interested' | 'tell_me_more' | 'lets_talk';
   drafted_reply: string;
   suggested_times?: string[];
+  calendar_scheduled?: boolean;
+  calendar_error?: string;
 }
 
 export type MessageStatus = 'pending' | 'not_interested' | 'tell_me_more' | 'lets_talk' | 'replied';

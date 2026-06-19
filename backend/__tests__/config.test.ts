@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { config, validateConfig } from '../src/config.js';
+
+vi.mock('dotenv/config', () => ({}));
 
 describe('config.ts', () => {
   describe('default values', () => {
@@ -150,5 +152,71 @@ describe('config.ts', () => {
       Object.defineProperty(config, 'telegramWebhookSecret', { value: orig.telegramWebhookSecret, configurable: true });
       Object.defineProperty(config, 'extensionId', { value: orig.extensionId, configurable: true });
     });
+  });
+
+  describe('all env vars absent — exercises || default branches', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let freshConfig: any;
+    const varNames = [
+      'PORT', 'HOST', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_USER_ID',
+      'EXTENSION_API_KEY', 'DATABASE_PATH', 'GOOGLE_CLIENT_ID',
+      'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN',
+      'TELEGRAM_WEBHOOK_SECRET', 'EXTENSION_ID',
+    ];
+    const saved: Record<string, string | undefined> = {};
+
+    beforeAll(async () => {
+      varNames.forEach(v => { saved[v] = process.env[v]; delete process.env[v]; });
+      vi.resetModules();
+      freshConfig = (await import('../src/config.js')).config;
+    });
+
+    afterAll(() => {
+      varNames.forEach(v => {
+        if (saved[v] !== undefined) process.env[v] = saved[v]!;
+      });
+      vi.resetModules();
+    });
+
+    it('should default port to 8000', () => { expect(freshConfig.port).toBe(8000); });
+    it('should default host to 127.0.0.1', () => { expect(freshConfig.host).toBe('127.0.0.1'); });
+    it('should default databasePath to :memory:', () => { expect(freshConfig.databasePath).toBe(':memory:'); });
+    it('should default all credential fields to empty string', () => {
+      expect(freshConfig.telegramBotToken).toBe('');
+      expect(freshConfig.telegramUserId).toBe('');
+      expect(freshConfig.apiKey).toBe('');
+      expect(freshConfig.googleClientId).toBe('');
+      expect(freshConfig.googleClientSecret).toBe('');
+      expect(freshConfig.googleRefreshToken).toBe('');
+      expect(freshConfig.telegramWebhookSecret).toBe('');
+      expect(freshConfig.extensionId).toBe('');
+    });
+  });
+
+  describe('optional env vars set — exercises || env-var branches for PORT/HOST/DATABASE_PATH', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let freshConfig: any;
+    const saved: Record<string, string | undefined> = {};
+
+    beforeAll(async () => {
+      ['PORT', 'HOST', 'DATABASE_PATH'].forEach(v => { saved[v] = process.env[v]; });
+      process.env.PORT = '9000';
+      process.env.HOST = '0.0.0.0';
+      process.env.DATABASE_PATH = '/tmp/test.db';
+      vi.resetModules();
+      freshConfig = (await import('../src/config.js')).config;
+    });
+
+    afterAll(() => {
+      ['PORT', 'HOST', 'DATABASE_PATH'].forEach(v => {
+        if (saved[v] !== undefined) process.env[v] = saved[v]!;
+        else delete process.env[v];
+      });
+      vi.resetModules();
+    });
+
+    it('should use PORT env var when set', () => { expect(freshConfig.port).toBe(9000); });
+    it('should use HOST env var when set', () => { expect(freshConfig.host).toBe('0.0.0.0'); });
+    it('should use DATABASE_PATH env var when set', () => { expect(freshConfig.databasePath).toBe('/tmp/test.db'); });
   });
 });

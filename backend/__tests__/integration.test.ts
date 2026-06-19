@@ -35,6 +35,7 @@ vi.mock('../src/services/telegram.js', () => ({
     message_id: 'msg_int_1',
     action: 'lets_talk',
   }),
+  sendCalendarErrorNotification: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
@@ -54,7 +55,8 @@ vi.mock('../src/services/calendar.js', () => ({
 // Use REAL database (not mocked) — this is what makes it an integration test
 // database.js is NOT mocked, so it uses real SQLite in-memory
 
-import { sendApprovalRequest, handleCallbackQuery } from '../src/services/telegram.js';
+import { sendApprovalRequest, handleCallbackQuery, sendCalendarErrorNotification } from '../src/services/telegram.js';
+import { scheduleMeeting } from '../src/services/calendar.js';
 
 describe('integration: full webhook flow with real database', () => {
   let app: FastifyInstance;
@@ -150,6 +152,53 @@ describe('integration: full webhook flow with real database', () => {
     expect(secondPoll.statusCode).toBe(200);
     const secondBody = JSON.parse(secondPoll.payload);
     expect(secondBody.replies).toHaveLength(0);
+  });
+
+  it('should surface calendar failure with partial success flag and Telegram notification', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/webhook/message',
+      payload: {
+        message_id: 'msg_int_3',
+        thread_id: 'thread_int_3',
+        sender: { name: 'Cal Fail Recruiter', title: 'Recruiter', company: 'CalFailCorp' },
+        content: 'Senior Go backend role, remote, $300K distributed systems focus.',
+        timestamp: '2026-03-26T19:00:00Z',
+      },
+      headers: { 'X-API-Key': 'test-api-key' },
+    });
+
+    vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Google Calendar quota exceeded'));
+    vi.mocked(handleCallbackQuery).mockResolvedValueOnce({
+      message_id: 'msg_int_3',
+      action: 'lets_talk',
+    });
+
+    const callbackResponse = await app.inject({
+      method: 'POST',
+      url: '/webhook/telegram/callback',
+      payload: {
+        callback_query: {
+          id: 'cb_int_3',
+          data: '{"m":"msg_int_3","a":"lt"}',
+          message: { chat: { id: 123 }, message_id: 777 },
+        },
+      },
+      headers: { 'X-Telegram-Bot-Api-Secret-Token': 'test-webhook-secret' },
+    });
+
+    expect(callbackResponse.statusCode).toBe(200);
+    const body = JSON.parse(callbackResponse.payload);
+    expect(body.success).toBe(true);
+    expect(body.calendar_scheduled).toBe(false);
+    expect(body.calendar_error).toBe('Google Calendar quota exceeded');
+    expect(body.suggested_times).toHaveLength(3);
+    expect(body.drafted_reply).toContain('CalFailCorp');
+    expect(vi.mocked(sendCalendarErrorNotification)).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Cal Fail Recruiter', company: 'CalFailCorp' }),
+      'Google Calendar quota exceeded',
+      '123456789'
+    );
   });
 
   it('should handle not_interested flow without scheduling', async () => {

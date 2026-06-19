@@ -195,6 +195,55 @@ describe('analyzer.ts', () => {
       expect(result.reasons).toContain('Go mentioned');
     });
 
+    it('should use word-boundary matching for short non-go keywords', () => {
+      const message: MessageData = {
+        ...baseMessage,
+        content: 'We need a C developer for embedded systems.',
+        criteria: {
+          minSeniority: 'senior',
+          preferredTechStack: ['C'],
+          avoidKeywords: [],
+          locations: ['Remote'],
+          minCompensation: 100000,
+        },
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).toContain('C mentioned');
+    });
+
+    it('should not match short keyword as substring', () => {
+      const message: MessageData = {
+        ...baseMessage,
+        content: 'cloud computing services available',
+        criteria: {
+          minSeniority: 'senior',
+          preferredTechStack: ['C'],
+          avoidKeywords: [],
+          locations: ['Remote'],
+          minCompensation: 100000,
+        },
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).not.toContain('C mentioned');
+    });
+
+    it('should score mid-level role when minSeniority threshold allows it', () => {
+      const message: MessageData = {
+        ...baseMessage,
+        sender: { name: 'Jane Smith', title: 'Technical Recruiter', company: 'TechCorp' },
+        content: 'We have a mid-level backend engineer position available.',
+        criteria: {
+          minSeniority: 'mid',
+          preferredTechStack: ['Go'],
+          avoidKeywords: [],
+          locations: ['Remote'],
+          minCompensation: 100000,
+        },
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).toContain('Mid/Junior level role');
+    });
+
     it('should handle missing sender title gracefully', () => {
       const message = {
         ...baseMessage,

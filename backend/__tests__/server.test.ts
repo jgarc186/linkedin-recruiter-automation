@@ -38,6 +38,7 @@ vi.mock('../src/services/telegram.js', () => ({
     message_id: 'msg_123',
     action: 'lets_talk',
   }),
+  sendCalendarErrorNotification: vi.fn().mockResolvedValue(undefined),
 }));
 
 // Mock calendar service
@@ -69,9 +70,9 @@ vi.mock('../src/db/database.js', () => ({
   getPendingReplies: vi.fn().mockReturnValue([]),
 }));
 
-import { sendApprovalRequest, handleCallbackQuery } from '../src/services/telegram.js';
+import { sendApprovalRequest, handleCallbackQuery, sendCalendarErrorNotification } from '../src/services/telegram.js';
 import { generateTimeSlots, scheduleMeeting } from '../src/services/calendar.js';
-import { getMessage, getPendingReplies } from '../src/db/database.js';
+import { getMessage, getPendingReplies, updateMessageStatus } from '../src/db/database.js';
 
 describe('webhook routes', () => {
   let app: FastifyInstance;
@@ -300,6 +301,20 @@ describe('webhook routes', () => {
 
       expect(response.statusCode).toBe(400);
     });
+
+    it('should return 500 when updateMessageStatus throws', async () => {
+      vi.mocked(updateMessageStatus).mockImplementationOnce(() => { throw new Error('DB error'); });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/webhook/reply',
+        payload: { message_id: 'msg_123', drafted_reply: 'Hi there' },
+        headers: { 'X-API-Key': 'test-api-key' },
+      });
+
+      expect(response.statusCode).toBe(500);
+      expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
+    });
   });
 
   describe('POST /webhook/telegram/callback', () => {
@@ -395,8 +410,11 @@ describe('webhook routes', () => {
       const body = JSON.parse(response.payload);
       expect(body.suggested_times).toBeDefined();
       expect(body.suggested_times).toHaveLength(3);
+      expect(body.calendar_scheduled).toBe(true);
+      expect(body.calendar_error).toBeUndefined();
       expect(vi.mocked(generateTimeSlots)).toHaveBeenCalled();
       expect(vi.mocked(scheduleMeeting)).toHaveBeenCalled();
+      expect(vi.mocked(sendCalendarErrorNotification)).not.toHaveBeenCalled();
     });
 
     it('should not generate time slots for non-lets_talk actions', async () => {
@@ -445,11 +463,45 @@ describe('webhook routes', () => {
         headers: { 'X-Telegram-Bot-Api-Secret-Token': 'test-webhook-secret' },
       });
 
-      // Should still succeed - calendar failure is non-fatal
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.payload);
       expect(body.success).toBe(true);
       expect(body.suggested_times).toBeDefined();
+      expect(body.calendar_scheduled).toBe(false);
+      expect(body.calendar_error).toBe('Calendar API error');
+      expect(vi.mocked(sendCalendarErrorNotification)).toHaveBeenCalledWith(
+        expect.any(Object),
+        'Calendar API error',
+        '123456789'
+      );
+    });
+
+    it('should swallow Telegram notification error when calendar scheduling also fails', async () => {
+      vi.mocked(handleCallbackQuery).mockResolvedValueOnce({
+        message_id: 'msg_double_fail',
+        action: 'lets_talk',
+      });
+      vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Calendar API error'));
+      vi.mocked(sendCalendarErrorNotification).mockRejectedValueOnce(new Error('Telegram down'));
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/webhook/telegram/callback',
+        payload: {
+          callback_query: {
+            id: 'cb_double_fail',
+            data: '{"message_id":"msg_double_fail","action":"lets_talk"}',
+            message: { chat: { id: 123 }, message_id: 999 },
+          },
+        },
+        headers: { 'X-Telegram-Bot-Api-Secret-Token': 'test-webhook-secret' },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.payload);
+      expect(body.success).toBe(true);
+      expect(body.calendar_scheduled).toBe(false);
+      expect(body.calendar_error).toBe('Calendar API error');
     });
 
     it('should include drafted_reply in response for lets_talk', async () => {

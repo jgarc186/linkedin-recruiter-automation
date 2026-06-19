@@ -3,9 +3,10 @@ import {
   sendApprovalRequest,
   handleCallbackQuery,
   createInlineKeyboard,
+  sendCalendarErrorNotification,
   __testSetMockBot,
 } from '../src/services/telegram.js';
-import type { MessageData } from '../../../shared/types.js';
+import type { MessageData, RecruiterProfile } from '../../../shared/types.js';
 
 describe('telegram.ts', () => {
   let mockBot: any;
@@ -229,6 +230,68 @@ describe('telegram.ts', () => {
         { inline_keyboard: [] },
         { chat_id: 123456789, message_id: 0 }
       );
+    });
+  });
+
+  describe('sendCalendarErrorNotification', () => {
+    const mockRecruiter: RecruiterProfile = {
+      name: 'Jane Smith',
+      title: 'Senior Technical Recruiter',
+      company: 'TechCorp',
+    };
+
+    it('should send message to the specified user', async () => {
+      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+
+      expect(mockBot.sendMessage).toHaveBeenCalledWith(
+        mockUserId,
+        expect.any(String),
+        expect.any(Object)
+      );
+    });
+
+    it('should include recruiter name and company in message', async () => {
+      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+
+      const text = mockBot.sendMessage.mock.calls[0][1];
+      expect(text).toContain('Jane Smith');
+      expect(text).toContain('TechCorp');
+    });
+
+    it('should include the error message', async () => {
+      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+
+      const text = mockBot.sendMessage.mock.calls[0][1];
+      expect(text).toContain('API quota exceeded');
+    });
+
+    it('should use MarkdownV2 parse mode', async () => {
+      await sendCalendarErrorNotification(mockRecruiter, 'some error', mockUserId);
+
+      const options = mockBot.sendMessage.mock.calls[0][2];
+      expect(options.parse_mode).toBe('MarkdownV2');
+    });
+
+    it('should escape MarkdownV2 special characters in recruiter data', async () => {
+      const specialRecruiter: RecruiterProfile = {
+        name: 'Jane.Smith',
+        title: 'Recruiter',
+        company: 'Tech[Corp]',
+      };
+
+      await sendCalendarErrorNotification(specialRecruiter, 'error', mockUserId);
+
+      const text = mockBot.sendMessage.mock.calls[0][1];
+      expect(text).toContain('Jane\\.Smith');
+      expect(text).toContain('Tech\\[Corp\\]');
+    });
+
+    it('should throw when sendMessage fails', async () => {
+      mockBot.sendMessage.mockRejectedValueOnce(new Error('Telegram API error'));
+
+      await expect(
+        sendCalendarErrorNotification(mockRecruiter, 'some error', mockUserId)
+      ).rejects.toThrow('Telegram API error');
     });
   });
 });

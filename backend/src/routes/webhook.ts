@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { FastifyPluginAsync } from 'fastify';
 import { config } from '../config.js';
-import { sendApprovalRequest, handleCallbackQuery } from '../services/telegram.js';
+import { sendApprovalRequest, handleCallbackQuery, sendCalendarErrorNotification } from '../services/telegram.js';
 import { analyzeRole, draftReply } from '../services/analyzer.js';
 import { scheduleMeeting, generateTimeSlots } from '../services/calendar.js';
 import { initDatabase, saveMessage, getMessage, updateMessageStatus, savePendingReply, getPendingReplies } from '../db/database.js';
@@ -173,6 +173,8 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
       };
 
       let suggestedTimes: string[] | undefined;
+      let calendarScheduled: boolean | undefined;
+      let calendarError: string | undefined;
 
       // If "let's talk", generate time slots and schedule meeting
       if (result.action === 'lets_talk') {
@@ -180,8 +182,16 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
 
         try {
           await scheduleMeeting(messageData.sender, suggestedTimes);
-        } catch (calendarError) {
-          fastify.log.error({ err: calendarError }, 'Failed to schedule calendar event');
+          calendarScheduled = true;
+        } catch (err) {
+          fastify.log.error({ err }, 'Failed to schedule calendar event');
+          calendarScheduled = false;
+          calendarError = err instanceof Error ? err.message : 'Unknown calendar error';
+          try {
+            await sendCalendarErrorNotification(messageData.sender, calendarError, config.telegramUserId);
+          } catch (notifyErr) {
+            fastify.log.error({ err: notifyErr }, 'Failed to send calendar error notification');
+          }
         }
       }
 
@@ -198,6 +208,8 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
         user_choice: result.action,
         drafted_reply: draftedReply,
         suggested_times: suggestedTimes,
+        calendar_scheduled: calendarScheduled,
+        calendar_error: calendarError,
       };
 
       // Persist reply for polling by the extension
