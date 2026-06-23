@@ -40,9 +40,13 @@ function matchesTech(lowerContent: string, keyword: string): boolean {
 
 const CURRENCY_TO_USD: Record<string, number> = {
   '$': 1.0,
-  '€': 1.10,
+  '€': 1.10, // static approximation — not live FX; close enough for a heuristic scorer
   '£': 1.27,
 };
+
+// Values above this (in USD thousands) are implausibly large for a salary and are
+// more likely funding rounds, ARR, or valuations ($5M raised, etc.).
+const MAX_SALARY_K = 2_000;
 
 export function parseCompensation(text: string): number | null {
   // Require currency symbol to avoid matching "500k users" or equity-only bare numbers.
@@ -55,11 +59,13 @@ export function parseCompensation(text: string): number | null {
     if (k) {
       // already in thousands
     } else if (amount >= 10_000) {
+      // Full-dollar amounts below $10,000 (e.g. $9,000) are not treated as annual salary
       amount = amount / 1_000;
     } else {
       continue; // small bare number with no K (e.g. "$5"), skip
     }
     const usd = Math.round(amount * (CURRENCY_TO_USD[symbol] ?? 1.0));
+    if (usd > MAX_SALARY_K) continue; // likely funding/valuation, not salary
     if (best === null || usd > best) best = usd;
   }
   return best;

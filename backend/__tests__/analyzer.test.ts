@@ -57,6 +57,10 @@ describe('analyzer.ts', () => {
       // €150k * 1.10 = 165K USD, below 200K default threshold
       expect(parseCompensation('€150k base')).toBe(165);
     });
+
+    it('returns null for implausibly large amounts like funding ($5,000,000)', () => {
+      expect(parseCompensation('raised $5,000,000 in funding')).toBeNull();
+    });
   });
 
   describe('RECRUITER_KEYWORDS', () => {
@@ -218,7 +222,16 @@ describe('analyzer.ts', () => {
         content: 'Backend role at a platform serving 500k users.',
       };
       const result = analyzeRole(message);
-      expect(result.reasons).not.toContain(expect.stringContaining('Compensation'));
+      expect(result.reasons.some(r => r.includes('Compensation'))).toBe(false);
+    });
+
+    it('should not treat large funding amounts as compensation', () => {
+      const message = {
+        ...baseMessage,
+        content: 'We raised $5,000,000 in Series A funding.',
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons.some(r => r.includes('Compensation'))).toBe(false);
     });
 
     it('should detect Rust keyword and boost score', () => {
