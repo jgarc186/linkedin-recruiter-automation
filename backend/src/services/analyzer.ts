@@ -45,25 +45,24 @@ const CURRENCY_TO_USD: Record<string, number> = {
 };
 
 export function parseCompensation(text: string): number | null {
-  // K-suffix: $250K, €200k, £180K, 250K
-  const kMatch = text.match(/([€£$]?)([\d,]+)\s*[kK]\b/);
-  if (kMatch) {
-    const [, symbol, digits] = kMatch;
-    const amount = parseInt(digits.replace(/,/g, ''), 10);
-    const rate = CURRENCY_TO_USD[symbol] ?? 1.0;
-    return Math.round(amount * rate);
-  }
-  // Full amount with currency symbol: $250,000  €200,000  £180,000
-  const fullMatch = text.match(/([€£$])([\d,]+)/);
-  if (fullMatch) {
-    const [, symbol, digits] = fullMatch;
-    const amount = parseInt(digits.replace(/,/g, ''), 10);
-    if (amount >= 10_000) {
-      const rate = CURRENCY_TO_USD[symbol] ?? 1.0;
-      return Math.round((amount / 1_000) * rate);
+  // Require currency symbol to avoid matching "500k users" or equity-only bare numbers.
+  // Scan all matches and take the max so base salary beats equity/bonus mentioned earlier.
+  const re = /([€£$])\s*([\d,]+)\s*([kK])?/g;
+  let best: number | null = null;
+  for (const m of text.matchAll(re)) {
+    const [, symbol, digits, k] = m;
+    let amount = parseInt(digits.replace(/,/g, ''), 10);
+    if (k) {
+      // already in thousands
+    } else if (amount >= 10_000) {
+      amount = amount / 1_000;
+    } else {
+      continue; // small bare number with no K (e.g. "$5"), skip
     }
+    const usd = Math.round(amount * (CURRENCY_TO_USD[symbol] ?? 1.0));
+    if (best === null || usd > best) best = usd;
   }
-  return null;
+  return best;
 }
 
 export function analyzeRole(messageData: MessageData): AnalysisResult {

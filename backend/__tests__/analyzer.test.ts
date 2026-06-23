@@ -33,8 +33,16 @@ describe('analyzer.ts', () => {
       expect(parseCompensation('£180K OTE')).toBe(229);
     });
 
-    it('parses bare 250K with no currency symbol', () => {
-      expect(parseCompensation('250K total comp')).toBe(250);
+    it('returns null for bare 250K with no currency symbol (avoids false positives)', () => {
+      expect(parseCompensation('250K total comp')).toBeNull();
+    });
+
+    it('returns null for bare-K non-comp numbers like "500k users"', () => {
+      expect(parseCompensation('platform serving 500k users')).toBeNull();
+    });
+
+    it('takes the max when equity and salary both appear (equity before base)', () => {
+      expect(parseCompensation('equity worth $50k and base salary of $250k')).toBe(250);
     });
 
     it('parses €200,000 full Euro amount', () => {
@@ -43,6 +51,11 @@ describe('analyzer.ts', () => {
 
     it('ignores small numbers that are not compensation', () => {
       expect(parseCompensation('team of $5 developers')).toBeNull();
+    });
+
+    it('applies below-threshold penalty for Euro comp converted to USD', () => {
+      // €150k * 1.10 = 165K USD, below 200K default threshold
+      expect(parseCompensation('€150k base')).toBe(165);
     });
   });
 
@@ -180,13 +193,32 @@ describe('analyzer.ts', () => {
       expect(result.reasons).toContain('Compensation $203K meets threshold');
     });
 
-    it('should parse bare 250K with no currency symbol', () => {
+    it('should apply penalty when Euro comp converts below USD threshold', () => {
       const message = {
         ...baseMessage,
-        content: 'Senior Backend Engineer. Total comp 250K.',
+        content: 'Senior Backend Engineer. Base salary €150k.',
+      };
+      const result = analyzeRole(message);
+      // €150k * 1.10 = 165K USD, below 200K threshold
+      expect(result.reasons).toContain('Compensation $165K below $200K threshold');
+    });
+
+    it('should pick base salary over equity when both appear (max wins)', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Senior Backend Engineer. Equity worth $50k; base salary $250k.',
       };
       const result = analyzeRole(message);
       expect(result.reasons).toContain('Compensation $250K meets threshold');
+    });
+
+    it('should not match bare-K numbers as compensation', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Backend role at a platform serving 500k users.',
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).not.toContain(expect.stringContaining('Compensation'));
     });
 
     it('should detect Rust keyword and boost score', () => {
