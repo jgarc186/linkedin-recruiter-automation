@@ -38,6 +38,39 @@ function matchesTech(lowerContent: string, keyword: string): boolean {
   return lowerContent.includes(lower);
 }
 
+const CURRENCY_TO_USD: Record<string, number> = {
+  '$': 1.0,
+  '€': 1.10, // static approximation — not live FX; close enough for a heuristic scorer
+  '£': 1.27,
+};
+
+// Values above this (in USD thousands) are implausibly large for a salary and are
+// more likely funding rounds, ARR, or valuations ($5M raised, etc.).
+const MAX_SALARY_K = 2_000;
+
+export function parseCompensation(text: string): number | null {
+  // Require currency symbol to avoid matching "500k users" or equity-only bare numbers.
+  // Scan all matches and take the max so base salary beats equity/bonus mentioned earlier.
+  const re = /([€£$])\s*([\d,]+)\s*([kK])?/g;
+  let best: number | null = null;
+  for (const m of text.matchAll(re)) {
+    const [, symbol, digits, k] = m;
+    let amount = parseInt(digits.replace(/,/g, ''), 10);
+    if (k) {
+      // already in thousands
+    } else if (amount >= 10_000) {
+      // Full-dollar amounts below $10,000 (e.g. $9,000) are not treated as annual salary
+      amount = amount / 1_000;
+    } else {
+      continue; // small bare number with no K (e.g. "$5"), skip
+    }
+    const usd = Math.round(amount * (CURRENCY_TO_USD[symbol] ?? 1.0));
+    if (usd > MAX_SALARY_K) continue; // likely funding/valuation, not salary
+    if (best === null || usd > best) best = usd;
+  }
+  return best;
+}
+
 export function analyzeRole(messageData: MessageData): AnalysisResult {
   const criteria = messageData.criteria ?? DEFAULT_CRITERIA;
   const { content, sender } = messageData;
@@ -90,9 +123,8 @@ export function analyzeRole(messageData: MessageData): AnalysisResult {
 
   // Check compensation
   const compThresholdK = criteria.minCompensation / 1000;
-  const compMatch = content.match(/\$([\d,]+)k/i);
-  if (compMatch) {
-    const comp = parseInt(compMatch[1].replace(/,/g, ''), 10);
+  const comp = parseCompensation(content);
+  if (comp !== null) {
     if (comp >= compThresholdK) {
       score += 0.2;
       reasons.push(`Compensation $${comp}K meets threshold`);
