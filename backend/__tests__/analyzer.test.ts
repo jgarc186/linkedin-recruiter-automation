@@ -2,11 +2,50 @@ import { describe, it, expect } from 'vitest';
 import {
   analyzeRole,
   draftReply,
+  parseCompensation,
   RECRUITER_KEYWORDS,
 } from '../src/services/analyzer.js';
 import type { MessageData } from '../../../shared/types.js';
 
 describe('analyzer.ts', () => {
+  describe('parseCompensation', () => {
+    it('returns null when no compensation is mentioned', () => {
+      expect(parseCompensation('no salary mentioned here')).toBeNull();
+    });
+
+    it('parses $250K (uppercase K)', () => {
+      expect(parseCompensation('paying $250K total')).toBe(250);
+    });
+
+    it('parses $250k (lowercase k)', () => {
+      expect(parseCompensation('paying $250k total')).toBe(250);
+    });
+
+    it('parses $250,000 full amount', () => {
+      expect(parseCompensation('salary $250,000 per year')).toBe(250);
+    });
+
+    it('parses €200k and converts to USD', () => {
+      expect(parseCompensation('€200k base salary')).toBe(220);
+    });
+
+    it('parses £180K and converts to USD', () => {
+      expect(parseCompensation('£180K OTE')).toBe(229);
+    });
+
+    it('parses bare 250K with no currency symbol', () => {
+      expect(parseCompensation('250K total comp')).toBe(250);
+    });
+
+    it('parses €200,000 full Euro amount', () => {
+      expect(parseCompensation('€200,000 annual salary')).toBe(220);
+    });
+
+    it('ignores small numbers that are not compensation', () => {
+      expect(parseCompensation('team of $5 developers')).toBeNull();
+    });
+  });
+
   describe('RECRUITER_KEYWORDS', () => {
     it('should contain expected keywords', () => {
       expect(RECRUITER_KEYWORDS).toContain('opportunity');
@@ -110,6 +149,44 @@ describe('analyzer.ts', () => {
 
       expect(result.is_match).toBe(false);
       expect(result.confidence).toBeLessThan(0.6);
+    });
+
+    it('should parse full-dollar format $250,000', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Senior Backend Engineer. Salary is $250,000.',
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).toContain('Compensation $250K meets threshold');
+    });
+
+    it('should parse Euro compensation €220k and convert to USD', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Senior Backend Engineer. Base salary €220k.',
+      };
+      const result = analyzeRole(message);
+      // €220k * 1.10 = 242K USD, above 200K threshold
+      expect(result.reasons).toContain('Compensation $242K meets threshold');
+    });
+
+    it('should parse GBP compensation £160K and convert to USD', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Senior Backend Engineer. OTE £160K.',
+      };
+      const result = analyzeRole(message);
+      // £160k * 1.27 = 203K USD, above 200K threshold
+      expect(result.reasons).toContain('Compensation $203K meets threshold');
+    });
+
+    it('should parse bare 250K with no currency symbol', () => {
+      const message = {
+        ...baseMessage,
+        content: 'Senior Backend Engineer. Total comp 250K.',
+      };
+      const result = analyzeRole(message);
+      expect(result.reasons).toContain('Compensation $250K meets threshold');
     });
 
     it('should detect Rust keyword and boost score', () => {

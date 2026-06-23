@@ -38,6 +38,34 @@ function matchesTech(lowerContent: string, keyword: string): boolean {
   return lowerContent.includes(lower);
 }
 
+const CURRENCY_TO_USD: Record<string, number> = {
+  '$': 1.0,
+  '€': 1.10,
+  '£': 1.27,
+};
+
+export function parseCompensation(text: string): number | null {
+  // K-suffix: $250K, €200k, £180K, 250K
+  const kMatch = text.match(/([€£$]?)([\d,]+)\s*[kK]\b/);
+  if (kMatch) {
+    const [, symbol, digits] = kMatch;
+    const amount = parseInt(digits.replace(/,/g, ''), 10);
+    const rate = CURRENCY_TO_USD[symbol] ?? 1.0;
+    return Math.round(amount * rate);
+  }
+  // Full amount with currency symbol: $250,000  €200,000  £180,000
+  const fullMatch = text.match(/([€£$])([\d,]+)/);
+  if (fullMatch) {
+    const [, symbol, digits] = fullMatch;
+    const amount = parseInt(digits.replace(/,/g, ''), 10);
+    if (amount >= 10_000) {
+      const rate = CURRENCY_TO_USD[symbol] ?? 1.0;
+      return Math.round((amount / 1_000) * rate);
+    }
+  }
+  return null;
+}
+
 export function analyzeRole(messageData: MessageData): AnalysisResult {
   const criteria = messageData.criteria ?? DEFAULT_CRITERIA;
   const { content, sender } = messageData;
@@ -90,9 +118,8 @@ export function analyzeRole(messageData: MessageData): AnalysisResult {
 
   // Check compensation
   const compThresholdK = criteria.minCompensation / 1000;
-  const compMatch = content.match(/\$([\d,]+)k/i);
-  if (compMatch) {
-    const comp = parseInt(compMatch[1].replace(/,/g, ''), 10);
+  const comp = parseCompensation(content);
+  if (comp !== null) {
     if (comp >= compThresholdK) {
       score += 0.2;
       reasons.push(`Compensation $${comp}K meets threshold`);
