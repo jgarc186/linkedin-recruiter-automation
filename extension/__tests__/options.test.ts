@@ -256,7 +256,7 @@ describe('options.ts', () => {
       await initOptions();
 
       // Fill in form values
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://new:3000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value = 'https://new:3000';
       (document.getElementById('api-key') as HTMLInputElement).value = 'new-key';
       (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
       (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go, Rust';
@@ -272,7 +272,7 @@ describe('options.ts', () => {
       await vi.waitFor(() => {
         expect(localSet).toHaveBeenCalledWith({
           settings: expect.objectContaining({
-            webhookUrl: 'http://new:3000',
+            webhookUrl: 'https://new:3000',
           }),
         });
         expect(sessionSet).toHaveBeenCalledWith({ apiKey: 'new-key' });
@@ -306,7 +306,7 @@ describe('options.ts', () => {
       });
     });
 
-    it('should show HTTP warning for non-localhost URLs', async () => {
+    it('should block HTTP URL for non-localhost with error and not save', async () => {
       setupOptionsDOM();
 
       const localSet = vi.fn().mockResolvedValue(undefined);
@@ -330,12 +330,12 @@ describe('options.ts', () => {
 
       await vi.waitFor(() => {
         const statusText = document.getElementById('save-status')!.textContent!;
-        expect(statusText).toContain('Warning');
-        expect(statusText.toLowerCase()).toContain('http');
+        expect(statusText).toContain('HTTPS');
+        expect(statusText.toLowerCase()).toContain('api key');
       });
 
-      // Settings should still be saved despite warning
-      expect(localSet).toHaveBeenCalled();
+      // Settings must NOT be saved when a remote HTTP URL is entered
+      expect(localSet).not.toHaveBeenCalled();
     });
 
     it('should not show HTTP warning for localhost URLs', async () => {
