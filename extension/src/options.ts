@@ -37,12 +37,19 @@ function parseCommaSeparated(value: string): string[] {
   return value.split(',').map(s => s.trim()).filter(Boolean);
 }
 
-function isValidWebhookUrl(url: string): boolean {
+function validateWebhookUrl(url: string): string | null {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'Invalid webhook URL. Must use http: or https:';
+    }
+    const isLocalhost = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(parsed.hostname);
+    if (parsed.protocol === 'http:' && !isLocalhost) {
+      return 'Remote URLs require HTTPS to protect your API key from interception.';
+    }
+    return null;
   } catch {
-    return false;
+    return 'Invalid webhook URL. Must use http: or https:';
   }
 }
 
@@ -82,9 +89,12 @@ export async function initOptions(): Promise<void> {
     e.preventDefault();
 
     const webhookUrl = webhookUrlInput.value.trim();
-    if (webhookUrl && !isValidWebhookUrl(webhookUrl)) {
-      if (saveStatusEl) saveStatusEl.textContent = 'Invalid webhook URL. Must use http: or https:';
-      return;
+    if (webhookUrl) {
+      const urlError = validateWebhookUrl(webhookUrl);
+      if (urlError) {
+        if (saveStatusEl) saveStatusEl.textContent = urlError;
+        return;
+      }
     }
 
     const compensation = Number(minCompensationInput.value);
@@ -107,14 +117,7 @@ export async function initOptions(): Promise<void> {
 
     await saveSettings(newSettings);
 
-    if (saveStatusEl) {
-      const parsed = new URL(newSettings.webhookUrl);
-      if (parsed.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(parsed.hostname)) {
-        saveStatusEl.textContent = 'Warning: Using HTTP for a non-localhost URL is insecure. Settings saved.';
-      } else {
-        saveStatusEl.textContent = 'Settings saved!';
-      }
-    }
+    if (saveStatusEl) saveStatusEl.textContent = 'Settings saved!';
   });
 }
 
