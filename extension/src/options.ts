@@ -43,7 +43,7 @@ function validateWebhookUrl(url: string): string | null {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return 'Invalid webhook URL. Must use http: or https:';
     }
-    const isLocalhost = ['localhost', '127.0.0.1'].includes(parsed.hostname);
+    const isLocalhost = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(parsed.hostname);
     if (parsed.protocol === 'http:' && !isLocalhost) {
       return 'Remote URLs require HTTPS to protect your API key from interception.';
     }

@@ -363,6 +363,36 @@ describe('options.ts', () => {
       });
     });
 
+    it('should allow HTTP for IPv6 loopback [::1]', async () => {
+      setupOptionsDOM();
+
+      const localSet = vi.fn().mockResolvedValue(undefined);
+      const sessionSet = vi.fn().mockResolvedValue(undefined);
+      setupChromeStorageMocks({
+        localGet: vi.fn().mockResolvedValueOnce({}),
+        localSet,
+        sessionSet,
+      });
+
+      await initOptions();
+
+      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://[::1]:8000';
+      (document.getElementById('api-key') as HTMLInputElement).value = '';
+      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+
+      const form = document.getElementById('options-form') as HTMLFormElement;
+      form.dispatchEvent(new Event('submit'));
+
+      await vi.waitFor(() => {
+        expect(document.getElementById('save-status')!.textContent).toBe('Settings saved!');
+      });
+      expect(localSet).toHaveBeenCalled();
+    });
+
     it('should show error and not save on invalid webhook URL', async () => {
       setupOptionsDOM();
 
@@ -376,6 +406,32 @@ describe('options.ts', () => {
 
       // Use a completely malformed URL to exercise the catch branch in isValidWebhookUrl
       (document.getElementById('webhook-url') as HTMLInputElement).value = 'not-a-url';
+      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+
+      const form = document.getElementById('options-form') as HTMLFormElement;
+      form.dispatchEvent(new Event('submit'));
+
+      await vi.waitFor(() => {
+        expect(document.getElementById('save-status')!.textContent).toBe(
+          'Invalid webhook URL. Must use http: or https:'
+        );
+      });
+      expect(localSet).not.toHaveBeenCalled();
+    });
+
+    it('should show error and not save when webhook URL uses non-http protocol', async () => {
+      setupOptionsDOM();
+
+      const localSet = vi.fn().mockResolvedValue(undefined);
+      setupChromeStorageMocks({
+        localGet: vi.fn().mockResolvedValueOnce({}),
+        localSet,
+      });
+
+      await initOptions();
+
+      // ftp:// is a valid URL but not http: or https: — exercises lines 43-45
+      (document.getElementById('webhook-url') as HTMLInputElement).value = 'ftp://example.com';
       (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
