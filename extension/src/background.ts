@@ -1,6 +1,15 @@
 import type { MessageData, WebhookReplyPayload, UserCriteria } from '../../shared/types';
 import { loadStorageConfig, DEFAULT_WEBHOOK_URL } from './storageConfig';
 
+export async function computeHmacSha256(secret: string, data: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const buf = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 const PENDING_SENDS_KEY = 'pending_sends';
 const PENDING_SEND_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_RETRY_ATTEMPTS = 5;
@@ -90,13 +99,16 @@ export async function handleWebhookSend(data: MessageData): Promise<void> {
     clearMissingApiKeyState();
 
     const payload = criteria ? { ...data, criteria } : data;
+    const body = JSON.stringify(payload);
+    const sig = await computeHmacSha256(apiKey, body);
     const response = await fetch(`${webhookUrl}/webhook/message`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-API-Key': apiKey,
+        'X-Request-Signature': `sha256=${sig}`,
       },
-      body: JSON.stringify(payload),
+      body,
     });
 
     if (!response.ok) {
@@ -138,13 +150,16 @@ export async function processPendingSends(): Promise<void> {
 
     try {
       const payload = criteria ? { ...entry.data, criteria } : entry.data;
+      const body = JSON.stringify(payload);
+      const sig = await computeHmacSha256(apiKey, body);
       const response = await fetch(`${webhookUrl}/webhook/message`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-API-Key': apiKey,
+          'X-Request-Signature': `sha256=${sig}`,
         },
-        body: JSON.stringify(payload),
+        body,
       });
 
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);

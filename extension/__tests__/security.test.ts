@@ -9,6 +9,7 @@ import {
   getConfig,
   pollPendingReplies,
   processPendingSends,
+  computeHmacSha256,
 } from '../src/background';
 import type { MessageData } from '../../shared/types';
 
@@ -446,5 +447,107 @@ describe('security: message deduplication (content.ts)', () => {
     // the same thread is checked again — but still returns nothing (not a recruiter msg)
     const second = detectNewMessages();
     expect(second).toHaveLength(0);
+  });
+});
+
+// ── Suite 5: HMAC Signing in background.ts ────────────────────────────────
+
+describe('security: HMAC request signing (background.ts)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('computeHmacSha256 returns a lowercase hex string', async () => {
+    const sig = await computeHmacSha256('secret', 'data');
+    expect(sig).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('computeHmacSha256 returns the same digest for the same inputs', async () => {
+    const a = await computeHmacSha256('secret', 'data');
+    const b = await computeHmacSha256('secret', 'data');
+    expect(a).toBe(b);
+  });
+
+  it('computeHmacSha256 returns different digests for different data', async () => {
+    const a = await computeHmacSha256('secret', 'data1');
+    const b = await computeHmacSha256('secret', 'data2');
+    expect(a).not.toBe(b);
+  });
+
+  it('computeHmacSha256 returns different digests for different secrets', async () => {
+    const a = await computeHmacSha256('secret1', 'data');
+    const b = await computeHmacSha256('secret2', 'data');
+    expect(a).not.toBe(b);
+  });
+
+  it('handleWebhookSend includes X-Request-Signature header in sha256=... format', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', mockFetch);
+    setupChrome({
+      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
+    });
+
+    await handleWebhookSend(MOCK_MESSAGE);
+
+    expect(mockFetch).toHaveBeenCalled();
+    const headers = mockFetch.mock.calls[0][1].headers;
+    expect(headers['X-Request-Signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+  });
+
+  it('handleWebhookSend signature matches body HMAC computed with the API key', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    vi.stubGlobal('fetch', mockFetch);
+    setupChrome({
+      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
+    });
+
+    await handleWebhookSend(MOCK_MESSAGE);
+
+    const body = mockFetch.mock.calls[0][1].body as string;
+    const expectedSig = `sha256=${await computeHmacSha256('test-key', body)}`;
+    expect(mockFetch.mock.calls[0][1].headers['X-Request-Signature']).toBe(expectedSig);
+  });
+
+  it('processPendingSends includes X-Request-Signature in retry fetch', async () => {
+    const pendingEntry = {
+      id: 'retry_hmac_1',
+      data: MOCK_MESSAGE,
+      enqueuedAt: Date.now(),
+      attempts: 0,
+      nextRetryAt: 0,
+    };
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', mockFetch);
+    setupChrome({
+      localGet: vi.fn().mockResolvedValue({ pending_sends: [pendingEntry] }),
+      sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
+    });
+
+    await processPendingSends();
+
+    expect(mockFetch).toHaveBeenCalled();
+    const headers = mockFetch.mock.calls[0][1].headers;
+    expect(headers['X-Request-Signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+  });
+
+  it('pollPendingReplies does NOT include X-Request-Signature (GET, no body)', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ replies: [] }) });
+    vi.stubGlobal('fetch', mockFetch);
+    setupChrome({
+      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
+    });
+
+    await pollPendingReplies();
+
+    expect(mockFetch).toHaveBeenCalled();
+    const headers = mockFetch.mock.calls[0][1].headers;
+    expect(headers?.['X-Request-Signature']).toBeUndefined();
   });
 });

@@ -1,6 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Fastify, { FastifyInstance } from 'fastify';
+import crypto from 'node:crypto';
 import { webhookRoutes } from '../src/routes/webhook.js';
+
+function authPost(url: string, payload: unknown) {
+  const body = JSON.stringify(payload);
+  return {
+    method: 'POST' as const,
+    url,
+    payload: body,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': 'test-api-key',
+      'X-Request-Signature': `sha256=${crypto.createHmac('sha256', 'test-api-key').update(body).digest('hex')}`,
+    },
+  };
+}
 
 // Mock config
 vi.mock('../src/config.js', () => ({
@@ -178,12 +193,7 @@ describe('webhook routes', () => {
     };
 
     it('should accept valid webhook payload', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: validMessage,
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', validMessage));
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.payload);
@@ -193,64 +203,34 @@ describe('webhook routes', () => {
     });
 
     it('should reject missing required fields - no sender', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { message_id: 'msg_123', thread_id: 'thread_456' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456' }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject missing required fields - no thread_id', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { message_id: 'msg_123' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123' }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject missing required fields - no message_id', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: {},
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', {}));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject when sender is not an object', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { message_id: 'msg_123', thread_id: 'thread_456', sender: 'not-an-object', content: 'test', timestamp: '2026-01-01' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456', sender: 'not-an-object', content: 'test', timestamp: '2026-01-01' }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject when sender.name is missing', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { message_id: 'msg_123', thread_id: 'thread_456', sender: { title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456', sender: { title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should return 500 when sendApprovalRequest throws', async () => {
       vi.mocked(sendApprovalRequest).mockRejectedValueOnce(new Error('Telegram API error'));
 
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: validMessage,
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', validMessage));
 
       expect(response.statusCode).toBe(500);
       expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
@@ -266,12 +246,7 @@ describe('webhook routes', () => {
     };
 
     it('should accept valid reply payload', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: validReply,
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', validReply));
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.payload);
@@ -281,23 +256,13 @@ describe('webhook routes', () => {
     });
 
     it('should reject missing message_id', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: { drafted_reply: 'Hello' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', { drafted_reply: 'Hello' }));
 
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject missing drafted_reply', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: { message_id: 'msg_123' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', { message_id: 'msg_123' }));
 
       expect(response.statusCode).toBe(400);
     });
@@ -305,12 +270,7 @@ describe('webhook routes', () => {
     it('should return 500 when updateMessageStatus throws', async () => {
       vi.mocked(updateMessageStatus).mockImplementationOnce(() => { throw new Error('DB error'); });
 
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: { message_id: 'msg_123', drafted_reply: 'Hi there' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', { message_id: 'msg_123', drafted_reply: 'Hi there' }));
 
       expect(response.statusCode).toBe(500);
       expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
@@ -584,62 +544,32 @@ describe('webhook routes', () => {
     };
 
     it('should reject content exceeding 10,000 chars', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...baseMessage, content: 'x'.repeat(10001) },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, content: 'x'.repeat(10001) }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject sender.name exceeding 100 chars', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...baseMessage, sender: { ...baseMessage.sender, name: 'a'.repeat(101) } },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, sender: { ...baseMessage.sender, name: 'a'.repeat(101) } }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject message_id exceeding 128 chars', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...baseMessage, message_id: 'x'.repeat(129) },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, message_id: 'x'.repeat(129) }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject drafted_reply exceeding 10,000 chars', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: { ...baseReply, drafted_reply: 'x'.repeat(10001) },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', { ...baseReply, drafted_reply: 'x'.repeat(10001) }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject invalid user_choice value', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/reply',
-        payload: { ...baseReply, user_choice: 'invalid' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/reply', { ...baseReply, user_choice: 'invalid' }));
       expect(response.statusCode).toBe(400);
     });
 
     it('should accept content at exactly 10,000 chars', async () => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...baseMessage, content: 'x'.repeat(10000) },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, content: 'x'.repeat(10000) }));
       expect(response.statusCode).toBe(200);
     });
   });
@@ -841,21 +771,11 @@ describe('server.ts - createApp & start', () => {
       const app = await createApp();
 
       for (let i = 0; i < 10; i++) {
-        const response = await app.inject({
-          method: 'POST',
-          url: '/webhook/message',
-          payload: { ...validMessage, message_id: `msg_rl_${i}` },
-          headers: { 'X-API-Key': 'test-api-key' },
-        });
+        const response = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_rl_${i}` }));
         expect(response.statusCode).toBe(200);
       }
 
-      const blocked = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...validMessage, message_id: 'msg_rl_11' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_rl_11' }));
       expect(blocked.statusCode).toBe(429);
 
       await app.close();
@@ -866,20 +786,10 @@ describe('server.ts - createApp & start', () => {
       const app = await createApp();
 
       for (let i = 0; i < 10; i++) {
-        await app.inject({
-          method: 'POST',
-          url: '/webhook/message',
-          payload: { ...validMessage, message_id: `msg_ra_${i}` },
-          headers: { 'X-API-Key': 'test-api-key' },
-        });
+        await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_ra_${i}` }));
       }
 
-      const blocked = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...validMessage, message_id: 'msg_ra_11' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_ra_11' }));
       expect(blocked.statusCode).toBe(429);
       expect(blocked.headers['retry-after']).toBeDefined();
 
@@ -892,21 +802,11 @@ describe('server.ts - createApp & start', () => {
 
       // Exhaust the limit for 'test-api-key'
       for (let i = 0; i < 10; i++) {
-        await app.inject({
-          method: 'POST',
-          url: '/webhook/message',
-          payload: { ...validMessage, message_id: `msg_iso_${i}` },
-          headers: { 'X-API-Key': 'test-api-key' },
-        });
+        await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_iso_${i}` }));
       }
 
       // 'test-api-key' is now rate-limited
-      const blocked = await app.inject({
-        method: 'POST',
-        url: '/webhook/message',
-        payload: { ...validMessage, message_id: 'msg_iso_11' },
-        headers: { 'X-API-Key': 'test-api-key' },
-      });
+      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_iso_11' }));
       expect(blocked.statusCode).toBe(429);
 
       // A different key has its own fresh counter — rate limit passes, auth fails (401 not 429)
