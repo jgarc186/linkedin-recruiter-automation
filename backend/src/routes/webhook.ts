@@ -7,6 +7,10 @@ import { scheduleMeeting, generateTimeSlots } from '../services/calendar.js';
 import { initDatabase, saveMessage, getMessage, updateMessageStatus, savePendingReply, getPendingReplies } from '../db/database.js';
 import type { MessageData, WebhookMessagePayload, WebhookReplyPayload } from '../../../shared/types.js';
 
+function computeHmac(body: string, secret: string): string {
+  return crypto.createHmac('sha256', secret).update(body).digest('hex');
+}
+
 function timingSafeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
@@ -78,6 +82,17 @@ const callbackSchema = {
 const webhookRoutes: FastifyPluginAsync = async (fastify) => {
   const db = initDatabase(config.databasePath);
 
+  // Capture raw body string for HMAC verification
+  fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    (req as any).rawBody = body as string;
+    try {
+      done(null, JSON.parse(body as string));
+    } catch (err: any) {
+      err.statusCode = 400;
+      done(err, undefined);
+    }
+  });
+
   // API key validation hook
   fastify.addHook('onRequest', async (request, reply) => {
     if (UNAUTHENTICATED_PATHS.includes(request.url)) return;
@@ -85,6 +100,21 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
     const apiKey = (request.headers['x-api-key'] as string) || '';
     if (!timingSafeEqual(apiKey, config.apiKey)) {
       reply.status(401).send({ error: 'Unauthorized' });
+      return;
+    }
+  });
+
+  // HMAC body signature verification (POST requests only)
+  fastify.addHook('preValidation', async (request, reply) => {
+    if (UNAUTHENTICATED_PATHS.includes(request.url)) return;
+    if (request.method !== 'POST') return;
+
+    const signature = (request.headers['x-request-signature'] as string) || '';
+    const raw = (request as any).rawBody ?? '';
+    const expected = `sha256=${computeHmac(raw, config.apiKey)}`;
+
+    if (!timingSafeEqual(signature, expected)) {
+      reply.status(401).send({ error: 'Invalid request signature' });
       return;
     }
   });

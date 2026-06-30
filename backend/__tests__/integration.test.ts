@@ -1,6 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Fastify, { FastifyInstance } from 'fastify';
+import crypto from 'node:crypto';
 import { webhookRoutes } from '../src/routes/webhook.js';
+
+function authPost(url: string, payload: unknown) {
+  const body = JSON.stringify(payload);
+  return {
+    method: 'POST' as const,
+    url,
+    payload: body,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': 'test-api-key',
+      'X-Request-Signature': `sha256=${crypto.createHmac('sha256', 'test-api-key').update(body).digest('hex')}`,
+    },
+  };
+}
 
 // Mock config with real values
 vi.mock('../src/config.js', () => ({
@@ -73,22 +88,17 @@ describe('integration: full webhook flow with real database', () => {
 
   it('should store message in DB, then retrieve it during callback, then deliver via pending-replies', async () => {
     // Step 1: Send a message from the extension
-    const messageResponse = await app.inject({
-      method: 'POST',
-      url: '/webhook/message',
-      payload: {
-        message_id: 'msg_int_1',
-        thread_id: 'thread_int_1',
-        sender: {
-          name: 'Integration Recruiter',
-          title: 'VP Engineering',
-          company: 'IntegrationCorp',
-        },
-        content: 'We have a senior Go backend role with distributed systems. Remote, $250K.',
-        timestamp: '2026-03-26T17:00:00Z',
+    const messageResponse = await app.inject(authPost('/webhook/message', {
+      message_id: 'msg_int_1',
+      thread_id: 'thread_int_1',
+      sender: {
+        name: 'Integration Recruiter',
+        title: 'VP Engineering',
+        company: 'IntegrationCorp',
       },
-      headers: { 'X-API-Key': 'test-api-key' },
-    });
+      content: 'We have a senior Go backend role with distributed systems. Remote, $250K.',
+      timestamp: '2026-03-26T17:00:00Z',
+    }));
 
     expect(messageResponse.statusCode).toBe(200);
     const messageBody = JSON.parse(messageResponse.payload);
@@ -155,18 +165,13 @@ describe('integration: full webhook flow with real database', () => {
   });
 
   it('should surface calendar failure with partial success flag and Telegram notification', async () => {
-    await app.inject({
-      method: 'POST',
-      url: '/webhook/message',
-      payload: {
-        message_id: 'msg_int_3',
-        thread_id: 'thread_int_3',
-        sender: { name: 'Cal Fail Recruiter', title: 'Recruiter', company: 'CalFailCorp' },
-        content: 'Senior Go backend role, remote, $300K distributed systems focus.',
-        timestamp: '2026-03-26T19:00:00Z',
-      },
-      headers: { 'X-API-Key': 'test-api-key' },
-    });
+    await app.inject(authPost('/webhook/message', {
+      message_id: 'msg_int_3',
+      thread_id: 'thread_int_3',
+      sender: { name: 'Cal Fail Recruiter', title: 'Recruiter', company: 'CalFailCorp' },
+      content: 'Senior Go backend role, remote, $300K distributed systems focus.',
+      timestamp: '2026-03-26T19:00:00Z',
+    }));
 
     vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Google Calendar quota exceeded'));
     vi.mocked(handleCallbackQuery).mockResolvedValueOnce({
@@ -203,18 +208,13 @@ describe('integration: full webhook flow with real database', () => {
 
   it('should handle not_interested flow without scheduling', async () => {
     // Send message
-    await app.inject({
-      method: 'POST',
-      url: '/webhook/message',
-      payload: {
-        message_id: 'msg_int_2',
-        thread_id: 'thread_int_2',
-        sender: { name: 'Recruiter B', title: 'Recruiter', company: 'CorpB' },
-        content: 'PHP developer needed for WordPress project',
-        timestamp: '2026-03-26T18:00:00Z',
-      },
-      headers: { 'X-API-Key': 'test-api-key' },
-    });
+    await app.inject(authPost('/webhook/message', {
+      message_id: 'msg_int_2',
+      thread_id: 'thread_int_2',
+      sender: { name: 'Recruiter B', title: 'Recruiter', company: 'CorpB' },
+      content: 'PHP developer needed for WordPress project',
+      timestamp: '2026-03-26T18:00:00Z',
+    }));
 
     // Callback with not_interested
     vi.mocked(handleCallbackQuery).mockResolvedValueOnce({

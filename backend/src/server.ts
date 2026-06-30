@@ -41,7 +41,7 @@ export async function createApp() {
   await app.register(cors, {
     origin: `chrome-extension://${config.extensionId}`,
     methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'X-API-Key'],
+    allowedHeaders: ['Content-Type', 'X-API-Key', 'X-Request-Signature'],
   });
 
   // Register routes
