@@ -14,7 +14,10 @@
       "Bash(npx audit-ci *)",
       "Bash(npx vitest *)",
       "Bash(npm test *)",
-      "Bash(node_modules\\\\.bin\\\\vitest run *)"
+      "Bash(node_modules\\\\.bin\\\\vitest run *)",
+      "Bash(node -e ' *)",
+      "Bash(npx tsc *)",
+      "Bash(npx --prefix backend vitest run)"
     ]
   }
 }

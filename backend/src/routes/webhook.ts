@@ -24,22 +24,41 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 const UNAUTHENTICATED_PATHS = ['/health', '/webhook/telegram/callback'];
 
+const senderSchema = {
+  type: 'object',
+  required: ['name', 'title', 'company'],
+  properties: {
+    name: { type: 'string', maxLength: 100 },
+    title: { type: 'string', maxLength: 200 },
+    company: { type: 'string', maxLength: 200 },
+  },
+};
+
+const errorResponseSchema = {
+  type: 'object',
+  properties: { error: { type: 'string' } },
+};
+
 const messageSchema = {
+  tags: ['webhook'],
+  summary: 'Submit a recruiter message for analysis and approval',
+  description:
+    'Called by the extension when a recruiter message is detected on LinkedIn. Analyzes the message against the configured criteria, persists it, and sends a Telegram approval request.',
+  security: [{ apiKey: [], requestSignature: [] }],
+  headers: {
+    type: 'object',
+    properties: {
+      'x-api-key': { type: 'string', description: 'Shared extension API key' },
+      'x-request-signature': { type: 'string', description: 'sha256=<hmac of raw body>' },
+    },
+  },
   body: {
     type: 'object',
     required: ['message_id', 'thread_id', 'sender', 'content', 'timestamp'],
     properties: {
       message_id: { type: 'string', maxLength: 128 },
       thread_id: { type: 'string', maxLength: 128 },
-      sender: {
-        type: 'object',
-        required: ['name', 'title', 'company'],
-        properties: {
-          name: { type: 'string', maxLength: 100 },
-          title: { type: 'string', maxLength: 200 },
-          company: { type: 'string', maxLength: 200 },
-        },
-      },
+      sender: senderSchema,
       content: { type: 'string', maxLength: 10000 },
       timestamp: { type: 'string', maxLength: 50 },
       criteria: {
@@ -54,9 +73,33 @@ const messageSchema = {
       },
     },
   },
+  response: {
+    200: {
+      description: 'Message accepted and approval request sent to Telegram',
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message_id: { type: 'string' },
+        status: { type: 'string', enum: ['approval_requested'] },
+      },
+    },
+    401: { description: 'Missing/invalid API key or request signature', ...errorResponseSchema },
+    500: { description: 'Internal server error', ...errorResponseSchema },
+  },
 };
 
 const replySchema = {
+  tags: ['webhook'],
+  summary: 'Confirm a reply was delivered',
+  description: 'Called by the extension after it injects the drafted reply into the LinkedIn UI, to mark the message as replied.',
+  security: [{ apiKey: [], requestSignature: [] }],
+  headers: {
+    type: 'object',
+    properties: {
+      'x-api-key': { type: 'string', description: 'Shared extension API key' },
+      'x-request-signature': { type: 'string', description: 'sha256=<hmac of raw body>' },
+    },
+  },
   body: {
     type: 'object',
     required: ['message_id', 'drafted_reply'],
@@ -67,15 +110,95 @@ const replySchema = {
       drafted_reply: { type: 'string', maxLength: 10000 },
     },
   },
+  response: {
+    200: {
+      description: 'Message status updated',
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message_id: { type: 'string' },
+        status: { type: 'string', enum: ['reply_delivered'] },
+      },
+    },
+    401: { description: 'Missing/invalid API key or request signature', ...errorResponseSchema },
+    500: { description: 'Internal server error', ...errorResponseSchema },
+  },
 };
 
 const callbackSchema = {
+  tags: ['webhook'],
+  summary: 'Telegram bot webhook callback',
+  description:
+    "Called by Telegram when the user taps an approval button (❌ Not interested / 🤔 Tell me more / ✅ Let's talk). Drafts the reply, optionally schedules a Google Calendar meeting, and stores the result for the extension to poll via GET /webhook/pending-replies.",
+  security: [{ telegramSecret: [] }],
+  headers: {
+    type: 'object',
+    properties: {
+      'x-telegram-bot-api-secret-token': { type: 'string', description: 'Telegram webhook secret token' },
+    },
+  },
   body: {
     type: 'object',
     required: ['callback_query'],
     properties: {
       callback_query: { type: 'object' },
     },
+  },
+  response: {
+    200: {
+      description: 'Callback processed and reply drafted',
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message_id: { type: 'string' },
+        thread_id: { type: 'string' },
+        user_choice: { type: 'string', enum: ['not_interested', 'tell_me_more', 'lets_talk'] },
+        drafted_reply: { type: 'string' },
+        suggested_times: { type: 'array', items: { type: 'string' } },
+        calendar_scheduled: { type: 'boolean' },
+        calendar_error: { type: 'string' },
+      },
+    },
+    401: { description: 'Invalid Telegram webhook secret token', ...errorResponseSchema },
+    500: { description: 'Internal server error', ...errorResponseSchema },
+  },
+};
+
+const pendingRepliesSchema = {
+  tags: ['webhook'],
+  summary: 'Poll for pending replies',
+  description: 'Called periodically by the extension to fetch drafted replies that are ready to be injected into the LinkedIn UI.',
+  security: [{ apiKey: [] }],
+  headers: {
+    type: 'object',
+    properties: {
+      'x-api-key': { type: 'string', description: 'Shared extension API key' },
+    },
+  },
+  response: {
+    200: {
+      description: 'List of pending replies',
+      type: 'object',
+      properties: {
+        replies: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              message_id: { type: 'string' },
+              thread_id: { type: 'string' },
+              user_choice: { type: 'string', enum: ['not_interested', 'tell_me_more', 'lets_talk'] },
+              drafted_reply: { type: 'string' },
+              suggested_times: { type: 'array', items: { type: 'string' } },
+              calendar_scheduled: { type: 'boolean' },
+              calendar_error: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    401: { description: 'Missing/invalid API key', ...errorResponseSchema },
+    500: { description: 'Internal server error', ...errorResponseSchema },
   },
 };
 
@@ -256,7 +379,7 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
   });
 
   // Poll for pending replies (called by extension)
-  fastify.get('/webhook/pending-replies', async (request, reply) => {
+  fastify.get('/webhook/pending-replies', { schema: pendingRepliesSchema }, async (request, reply) => {
     try {
       const replies = getPendingReplies(db);
       reply.send({ replies });

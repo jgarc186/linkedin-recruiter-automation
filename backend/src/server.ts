@@ -1,6 +1,8 @@
 import Fastify, { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import { webhookRoutes } from './routes/webhook.js';
 import { config, validateConfig } from './config.js';
 
@@ -44,20 +46,106 @@ export async function createApp() {
     allowedHeaders: ['Content-Type', 'X-API-Key', 'X-Request-Signature'],
   });
 
+  await app.register(swagger, {
+    openapi: {
+      openapi: '3.0.0',
+      info: {
+        title: 'LinkedIn Recruiter Automation API',
+        description:
+          'Backend webhook API used by the Chrome extension to submit recruiter messages, receive drafted replies, and relay Telegram approval callbacks.',
+        version: '1.0.0',
+      },
+      servers: [{ url: `http://${config.host}:${config.port}`, description: 'Local server' }],
+      tags: [
+        { name: 'health', description: 'Service health and diagnostics' },
+        { name: 'webhook', description: 'Extension ↔ backend message and reply webhooks' },
+      ],
+      components: {
+        securitySchemes: {
+          apiKey: {
+            type: 'apiKey',
+            in: 'header',
+            name: 'X-API-Key',
+            description: 'Shared secret issued to the extension (EXTENSION_API_KEY).',
+          },
+          requestSignature: {
+            type: 'apiKey',
+            in: 'header',
+            name: 'X-Request-Signature',
+            description: 'HMAC-SHA256 signature of the raw request body, formatted as `sha256=<hex>`.',
+          },
+          telegramSecret: {
+            type: 'apiKey',
+            in: 'header',
+            name: 'X-Telegram-Bot-Api-Secret-Token',
+            description: 'Secret token configured on the Telegram webhook (TELEGRAM_WEBHOOK_SECRET).',
+          },
+        },
+      },
+    },
+  });
+
+  // Swagger UI is a documentation/introspection surface, so keep it out of production.
+  if (process.env.NODE_ENV !== 'production') {
+    await app.register(swaggerUi, {
+      routePrefix: '/docs',
+    });
+  }
+
   // Register routes
   await app.register(webhookRoutes);
 
   // Health check — excluded from rate limiting
-  app.get('/health', { config: { rateLimit: false } }, async () => {
-    return { status: 'ok' };
-  });
+  app.get(
+    '/health',
+    {
+      config: { rateLimit: false },
+      schema: {
+        tags: ['health'],
+        summary: 'Health check',
+        description: 'Unauthenticated liveness probe. Always returns 200 when the server is up.',
+        response: {
+          200: {
+            description: 'Server is healthy',
+            type: 'object',
+            properties: { status: { type: 'string', enum: ['ok'] } },
+          },
+        },
+      },
+    },
+    async () => {
+      return { status: 'ok' };
+    }
+  );
 
   // Memory diagnostics — dev/test only, never expose in production
   if (process.env.NODE_ENV !== 'production') {
-    app.get('/debug/memory', { config: { rateLimit: false } }, async () => {
-      const { rss, heapTotal, heapUsed, external } = process.memoryUsage();
-      return { rss, heapTotal, heapUsed, external };
-    });
+    app.get(
+      '/debug/memory',
+      {
+        config: { rateLimit: false },
+        schema: {
+          tags: ['health'],
+          summary: 'Memory diagnostics (dev/test only)',
+          description: 'Not registered when NODE_ENV=production.',
+          response: {
+            200: {
+              type: 'object',
+              properties: {
+                rss: { type: 'number' },
+                heapTotal: { type: 'number' },
+                heapUsed: { type: 'number' },
+                external: { type: 'number' },
+              },
+            },
+          },
+        },
+      },
+      async () => {
+        const { rss, heapTotal, heapUsed, external } = process.memoryUsage();
+        return { rss, heapTotal, heapUsed, external };
+      }
+    );
   }
 
   return app;
