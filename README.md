@@ -99,6 +99,15 @@ npm run build
 4. **If "Let's talk"**: Calendar event auto-created
 5. **Draft reply** injected into LinkedIn — you click "Send"
 
+## API Documentation
+
+The backend exposes an OpenAPI 3 spec via [`@fastify/swagger`](https://github.com/fastify/fastify-swagger). With the backend running (`cd backend && npm run dev`), open:
+
+- **Swagger UI**: http://localhost:8000/docs
+- **Raw OpenAPI JSON**: http://localhost:8000/docs/json
+
+This covers all backend routes — `GET /health`, `POST /webhook/message`, `POST /webhook/reply`, `POST /webhook/telegram/callback`, and `GET /webhook/pending-replies` — including request/response schemas and the `X-API-Key` / `X-Request-Signature` / Telegram webhook secret auth schemes. The docs UI is only registered when `NODE_ENV !== 'production'`.
+
 ## Development
 
 ### Backend

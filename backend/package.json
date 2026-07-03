@@ -19,6 +19,8 @@
   "dependencies": {
     "@fastify/cors": "^11.0.0",
     "@fastify/rate-limit": "^10.0.0",
+    "@fastify/swagger": "^9.7.0",
+    "@fastify/swagger-ui": "^6.0.0",
     "@googleapis/calendar": "^9.7.0",
     "better-sqlite3": "^9.6.0",
     "dotenv": "^16.4.5",
