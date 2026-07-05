@@ -1,29 +1,41 @@
-import TelegramBot from 'node-telegram-bot-api';
+import { Api } from 'grammy';
 import type { MessageData, RecruiterProfile, TelegramCallbackData } from '../../../shared/types.js';
 
-let bot: TelegramBot | null = null;
+// Minimal shape of the fields we read from a Telegram callback_query update.
+// We receive these via our own webhook route (not grammy's update handling),
+// so we only need to type what we actually touch.
+export interface TelegramCallbackQuery {
+  id: string;
+  data?: string;
+  message?: {
+    chat?: { id: number };
+    message_id?: number;
+  };
+}
 
-function getBot(): TelegramBot {
+let bot: Api | null = null;
+
+function getBot(): Api {
   /* v8 ignore start — tests always pre-seed bot via __testSetMockBot */
   if (!bot) {
     const token = process.env.TELEGRAM_BOT_TOKEN || '';
     if (!token) {
       throw new Error('TELEGRAM_BOT_TOKEN is not configured');
     }
-    bot = new TelegramBot(token, { polling: false });
+    bot = new Api(token);
   }
   /* v8 ignore end */
   return bot;
 }
 
 // For testing only
-export function __testSetMockBot(mockBot: TelegramBot): void {
+export function __testSetMockBot(mockBot: Api): void {
   /* v8 ignore start — guard only fires outside test env, never in vitest */
   if (process.env.NODE_ENV !== 'test') {
     throw new Error('__testSetMockBot is only available in test environment');
   }
   /* v8 ignore end */
-  bot = mockBot as TelegramBot;
+  bot = mockBot as Api;
 }
 
 function escapeTelegramMarkdownV2(text: string): string {
@@ -85,7 +97,7 @@ _Reply with an option below:_
 }
 
 export async function handleCallbackQuery(
-  query: TelegramBot.CallbackQuery
+  query: TelegramCallbackQuery
 ): Promise<TelegramCallbackData> {
   // Answer the callback query (removes loading spinner)
   await getBot().answerCallbackQuery(query.id);
@@ -118,11 +130,9 @@ export async function handleCallbackQuery(
       );
 
       await getBot().editMessageReplyMarkup(
-        { inline_keyboard: [] },
-        {
-          chat_id: query.message.chat.id,
-          message_id: query.message.message_id,
-        }
+        query.message.chat.id,
+        query.message.message_id,
+        { reply_markup: { inline_keyboard: [] } }
       );
     }
 

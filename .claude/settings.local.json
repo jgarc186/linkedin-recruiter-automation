@@ -17,7 +17,8 @@
       "Bash(node_modules\\\\.bin\\\\vitest run *)",
       "Bash(node -e ' *)",
       "Bash(npx tsc *)",
-      "Bash(npx --prefix backend vitest run)"
+      "Bash(npx --prefix backend vitest run)",
+      "Bash(npm view *)"
     ]
   }
 }
