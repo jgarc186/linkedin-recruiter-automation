@@ -19,11 +19,11 @@ vi.mock('../src/config.js', () => ({
   validateConfig: vi.fn(),
 }));
 
-vi.mock('node-telegram-bot-api', () => ({
-  default: vi.fn().mockImplementation(() => ({
+vi.mock('grammy', () => ({
+  Api: vi.fn().mockImplementation(() => ({
     sendMessage: vi.fn().mockResolvedValue({ message_id: 1 }),
     answerCallbackQuery: vi.fn().mockResolvedValue(true),
-    editMessageText: vi.fn().mockResolvedValue({ message_id: 1 }),
+    editMessageReplyMarkup: vi.fn().mockResolvedValue(true),
   })),
 }));
 

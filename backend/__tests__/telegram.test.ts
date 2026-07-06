@@ -17,8 +17,7 @@ describe('telegram.ts', () => {
     mockBot = {
       sendMessage: vi.fn().mockResolvedValue({ message_id: 999 }),
       answerCallbackQuery: vi.fn().mockResolvedValue(true),
-      editMessageText: vi.fn().mockResolvedValue({ message_id: 999 }),
-      editMessageReplyMarkup: vi.fn().mockResolvedValue({ message_id: 999 }),
+      editMessageReplyMarkup: vi.fn().mockResolvedValue(true),
     };
     __testSetMockBot(mockBot);
   });
@@ -183,7 +182,6 @@ describe('telegram.ts', () => {
       const result = await handleCallbackQuery(queryNoMessage as any);
       expect(result.message_id).toBe('msg_123');
       expect(result.action).toBe('not_interested');
-      expect(mockBot.editMessageText).not.toHaveBeenCalled();
       expect(mockBot.sendMessage).not.toHaveBeenCalled();
       expect(mockBot.editMessageReplyMarkup).not.toHaveBeenCalled();
     });
@@ -191,15 +189,15 @@ describe('telegram.ts', () => {
     it('should send a separate confirmation message in MarkdownV2', async () => {
       await handleCallbackQuery(mockQuery as any);
 
-      expect(mockBot.editMessageText).not.toHaveBeenCalled();
       expect(mockBot.sendMessage).toHaveBeenCalledWith(
         123456789,
         expect.stringContaining('*You selected:*'),
         { parse_mode: 'MarkdownV2' }
       );
       expect(mockBot.editMessageReplyMarkup).toHaveBeenCalledWith(
-        { inline_keyboard: [] },
-        { chat_id: 123456789, message_id: 999 }
+        123456789,
+        999,
+        { reply_markup: { inline_keyboard: [] } }
       );
     });
 
@@ -227,8 +225,9 @@ describe('telegram.ts', () => {
 
       expect(mockBot.sendMessage).toHaveBeenCalled();
       expect(mockBot.editMessageReplyMarkup).toHaveBeenCalledWith(
-        { inline_keyboard: [] },
-        { chat_id: 123456789, message_id: 0 }
+        123456789,
+        0,
+        { reply_markup: { inline_keyboard: [] } }
       );
     });
   });
