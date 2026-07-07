@@ -23,14 +23,15 @@ Tool: [k6](https://k6.io) — install from https://k6.io/docs/get-started/instal
 
 Validates that the server handles sustained concurrent load without errors.
 
-| Metric | Threshold | Measured |
-|--------|-----------|---------|
-| `http_req_duration{endpoint:health}` p95 | < 50 ms | — |
-| `http_req_duration{endpoint:pending-replies}` p95 | < 200 ms | — |
-| `http_req_duration{endpoint:reply}` p95 | < 200 ms | — |
-| `http_req_failed` | < 1 % | — |
+| Metric                                            | Threshold | Measured |
+| ------------------------------------------------- | --------- | -------- |
+| `http_req_duration{endpoint:health}` p95          | < 50 ms   | —        |
+| `http_req_duration{endpoint:pending-replies}` p95 | < 200 ms  | —        |
+| `http_req_duration{endpoint:reply}` p95           | < 200 ms  | —        |
+| `http_req_failed`                                 | < 1 %     | —        |
 
 **Run:**
+
 ```bash
 cd backend
 npm run load-test:concurrent
@@ -45,13 +46,14 @@ npm run load-test:concurrent
 25 writers (POST `/webhook/message`) and 25 readers (GET `/webhook/pending-replies`) run
 simultaneously. Validates the exclusive SQLite transaction in `getPendingReplies()` under contention.
 
-| Metric | Threshold | Measured |
-|--------|-----------|---------|
-| `write_errors` (non-200/non-429) | < 5 % | — |
-| `read_errors` | < 1 % | — |
-| `double_deliveries` | 0 | — |
+| Metric                           | Threshold | Measured |
+| -------------------------------- | --------- | -------- |
+| `write_errors` (non-200/non-429) | < 5 %     | —        |
+| `read_errors`                    | < 1 %     | —        |
+| `double_deliveries`              | 0         | —        |
 
 **Run:**
+
 ```bash
 cd backend
 npm run load-test:db
@@ -66,13 +68,14 @@ npm run load-test:db
 20 VUs cycle through all endpoints for 10 minutes. A probe VU samples
 `/debug/memory` every 30 s and checks that heap growth stays under 50 MB.
 
-| Metric | Threshold | Measured |
-|--------|-----------|---------|
-| `http_req_failed` | < 1 % | — |
-| `heap_growth_exceeded` | 0 | — |
-| `heap_used_bytes` p95 | — (informational) | — |
+| Metric                 | Threshold         | Measured |
+| ---------------------- | ----------------- | -------- |
+| `http_req_failed`      | < 1 %             | —        |
+| `heap_growth_exceeded` | 0                 | —        |
+| `heap_used_bytes` p95  | — (informational) | —        |
 
 **Run:**
+
 ```bash
 cd backend
 npm run load-test:memory
@@ -90,13 +93,14 @@ npm run load-test:memory
 200 VUs simultaneously hit POST `/webhook/message` (limit: 10 req/min per API key).
 Confirms the rate limiter activates and returns well-formed 429 responses.
 
-| Metric | Threshold | Measured |
-|--------|-----------|---------|
-| `rate_limited` (fraction of 429 responses) | > 80 % | — |
-| `retry_after_missing` (429s without `Retry-After` header) | 0 | — |
-| `server_errors` (5xx responses) | < 1 % | — |
+| Metric                                                    | Threshold | Measured |
+| --------------------------------------------------------- | --------- | -------- |
+| `rate_limited` (fraction of 429 responses)                | > 80 %    | —        |
+| `retry_after_missing` (429s without `Retry-After` header) | 0         | —        |
+| `server_errors` (5xx responses)                           | < 1 %     | —        |
 
 **Run:**
+
 ```bash
 cd backend
 npm run load-test:spike

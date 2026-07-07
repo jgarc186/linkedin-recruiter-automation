@@ -16,7 +16,10 @@ export interface StorageConfig {
   criteria?: UserCriteria;
 }
 
-function toLocalSettings(webhookUrl: string, criteria?: UserCriteria): { webhookUrl: string; criteria?: UserCriteria } {
+function toLocalSettings(
+  webhookUrl: string,
+  criteria?: UserCriteria,
+): { webhookUrl: string; criteria?: UserCriteria } {
   return {
     webhookUrl,
     ...(criteria ? { criteria } : {}),
@@ -77,11 +80,15 @@ export async function saveStorageConfig(config: StorageConfig): Promise<void> {
   } catch (error) {
     const rollbackOps: Promise<unknown>[] = [];
     if (wroteLocal) {
-      rollbackOps.push(chrome.storage.local.set({ [SETTINGS_KEY]: previousLocalSettings }));
+      rollbackOps.push(
+        chrome.storage.local.set({ [SETTINGS_KEY]: previousLocalSettings }),
+      );
     }
     /* v8 ignore next 3 */
     if (wroteSession) {
-      rollbackOps.push(chrome.storage.session.set({ [API_KEY_KEY]: previousApiKey }));
+      rollbackOps.push(
+        chrome.storage.session.set({ [API_KEY_KEY]: previousApiKey }),
+      );
     }
 
     if (rollbackOps.length > 0) {

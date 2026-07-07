@@ -29,7 +29,9 @@ vi.mock('grammy', () => ({
 
 vi.mock('../src/services/telegram.js', () => ({
   sendApprovalRequest: vi.fn().mockResolvedValue(undefined),
-  handleCallbackQuery: vi.fn().mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
+  handleCallbackQuery: vi
+    .fn()
+    .mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
@@ -39,8 +41,12 @@ vi.mock('../src/services/calendar.js', () => ({
 
 vi.mock('../src/db/database.js', () => ({
   initDatabase: vi.fn().mockReturnValue({
-    prepare: vi.fn().mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
-    transaction: vi.fn().mockReturnValue({ exclusive: vi.fn().mockReturnValue([]) }),
+    prepare: vi
+      .fn()
+      .mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
+    transaction: vi
+      .fn()
+      .mockReturnValue({ exclusive: vi.fn().mockReturnValue([]) }),
     exec: vi.fn(),
     close: vi.fn(),
   }),

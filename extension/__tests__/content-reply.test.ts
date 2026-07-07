@@ -47,9 +47,13 @@ describe('content.ts - reply injection', () => {
 
       injectReplyButton('thread_1', 'Thanks for reaching out!');
 
-      const replyContainer = document.querySelector('[data-reply-thread="thread_1"]');
+      const replyContainer = document.querySelector(
+        '[data-reply-thread="thread_1"]',
+      );
       expect(replyContainer).not.toBeNull();
-      expect(replyContainer!.querySelector('.lrp-reply-text')!.textContent).toBe('Thanks for reaching out!');
+      expect(
+        replyContainer!.querySelector('.lrp-reply-text')!.textContent,
+      ).toBe('Thanks for reaching out!');
     });
 
     it('should include a Send button', () => {
@@ -63,7 +67,9 @@ describe('content.ts - reply injection', () => {
 
       injectReplyButton('thread_1', 'Reply text');
 
-      const sendBtn = document.querySelector('[data-reply-thread="thread_1"] .lrp-send-btn');
+      const sendBtn = document.querySelector(
+        '[data-reply-thread="thread_1"] .lrp-send-btn',
+      );
       expect(sendBtn).not.toBeNull();
       expect(sendBtn!.textContent).toBe('Send');
     });
@@ -79,7 +85,9 @@ describe('content.ts - reply injection', () => {
 
       injectReplyButton('thread_1', 'Reply text');
 
-      const dismissBtn = document.querySelector('[data-reply-thread="thread_1"] .lrp-dismiss-btn');
+      const dismissBtn = document.querySelector(
+        '[data-reply-thread="thread_1"] .lrp-dismiss-btn',
+      );
       expect(dismissBtn).not.toBeNull();
       expect(dismissBtn!.textContent).toBe('Dismiss');
     });
@@ -96,10 +104,14 @@ describe('content.ts - reply injection', () => {
       injectReplyButton('thread_1', 'Reply 1');
       injectReplyButton('thread_1', 'Reply 2');
 
-      const containers = document.querySelectorAll('[data-reply-thread="thread_1"]');
+      const containers = document.querySelectorAll(
+        '[data-reply-thread="thread_1"]',
+      );
       expect(containers.length).toBe(1);
       // Should update the text
-      expect(containers[0].querySelector('.lrp-reply-text')!.textContent).toBe('Reply 2');
+      expect(containers[0].querySelector('.lrp-reply-text')!.textContent).toBe(
+        'Reply 2',
+      );
     });
 
     it('should treat XSS payload as plain text, not HTML (security regression)', () => {
@@ -111,10 +123,13 @@ describe('content.ts - reply injection', () => {
         </div>
       `;
 
-      const xssPayload = '<img src=x onerror=alert(1)><script>alert(1)</script>';
+      const xssPayload =
+        '<img src=x onerror=alert(1)><script>alert(1)</script>';
       injectReplyButton('thread_xss', xssPayload);
 
-      const replyText = document.querySelector('[data-reply-thread="thread_xss"] .lrp-reply-text');
+      const replyText = document.querySelector(
+        '[data-reply-thread="thread_xss"] .lrp-reply-text',
+      );
       expect(replyText).not.toBeNull();
       // The raw payload must be stored as text, not parsed as markup
       expect(replyText!.textContent).toBe(xssPayload);
@@ -151,10 +166,14 @@ describe('content.ts - reply injection', () => {
 
       injectReplyButton('thread_1', 'Reply text');
 
-      const sendBtn = document.querySelector('.lrp-send-btn') as HTMLButtonElement;
+      const sendBtn = document.querySelector(
+        '.lrp-send-btn',
+      ) as HTMLButtonElement;
       sendBtn.click();
 
-      expect(document.querySelector('[data-reply-thread="thread_1"]')).toBeNull();
+      expect(
+        document.querySelector('[data-reply-thread="thread_1"]'),
+      ).toBeNull();
     });
 
     it('should remove reply container when Dismiss is clicked', () => {
@@ -168,10 +187,14 @@ describe('content.ts - reply injection', () => {
 
       injectReplyButton('thread_1', 'Reply text');
 
-      const dismissBtn = document.querySelector('.lrp-dismiss-btn') as HTMLButtonElement;
+      const dismissBtn = document.querySelector(
+        '.lrp-dismiss-btn',
+      ) as HTMLButtonElement;
       dismissBtn.click();
 
-      expect(document.querySelector('[data-reply-thread="thread_1"]')).toBeNull();
+      expect(
+        document.querySelector('[data-reply-thread="thread_1"]'),
+      ).toBeNull();
     });
   });
 
@@ -181,7 +204,9 @@ describe('content.ts - reply injection', () => {
         <div class="msg-form__contenteditable" contenteditable="true" data-thread-id="thread_1"></div>
       `;
 
-      const input = document.querySelector('.msg-form__contenteditable') as HTMLElement;
+      const input = document.querySelector(
+        '.msg-form__contenteditable',
+      ) as HTMLElement;
       const focusSpy = vi.spyOn(input, 'focus');
 
       sendReply('thread_1', 'My reply text');
@@ -194,7 +219,9 @@ describe('content.ts - reply injection', () => {
         <div class="msg-form__contenteditable" contenteditable="true" data-thread-id="thread_1">old text</div>
       `;
 
-      const input = document.querySelector('.msg-form__contenteditable') as HTMLElement;
+      const input = document.querySelector(
+        '.msg-form__contenteditable',
+      ) as HTMLElement;
       const dispatchSpy = vi.spyOn(input, 'dispatchEvent');
 
       sendReply('thread_1', 'My reply text');
@@ -206,7 +233,7 @@ describe('content.ts - reply injection', () => {
           bubbles: true,
           inputType: 'insertText',
           data: 'My reply text',
-        })
+        }),
       );
     });
 
@@ -215,7 +242,9 @@ describe('content.ts - reply injection', () => {
         <div class="msg-form__contenteditable" contenteditable="true" data-thread-id="thread_1"></div>
       `;
 
-      const input = document.querySelector('.msg-form__contenteditable') as HTMLElement;
+      const input = document.querySelector(
+        '.msg-form__contenteditable',
+      ) as HTMLElement;
 
       sendReply('thread_1', 'My reply text');
 
@@ -239,7 +268,9 @@ describe('content.ts - reply injection', () => {
         <div class="msg-form__contenteditable" contenteditable="true" data-thread-id="thread_1"></div>
       `;
 
-      const input = document.querySelector('.msg-form__contenteditable') as HTMLElement;
+      const input = document.querySelector(
+        '.msg-form__contenteditable',
+      ) as HTMLElement;
       const mockSetValue = vi.fn();
       (input as any)._valueTracker = { setValue: mockSetValue };
 
@@ -250,8 +281,12 @@ describe('content.ts - reply injection', () => {
   });
 
   describe('onMessageListener', () => {
-    const validSender = { id: 'test-extension-id' } as chrome.runtime.MessageSender;
-    const foreignSender = { id: 'other-extension-id' } as chrome.runtime.MessageSender;
+    const validSender = {
+      id: 'test-extension-id',
+    } as chrome.runtime.MessageSender;
+    const foreignSender = {
+      id: 'other-extension-id',
+    } as chrome.runtime.MessageSender;
     const noIdSender = {} as chrome.runtime.MessageSender;
 
     beforeEach(() => {
@@ -271,17 +306,27 @@ describe('content.ts - reply injection', () => {
 
     it('should inject reply when sender.id matches own extension id', () => {
       onMessageListener(
-        { type: 'NEW_REPLY_AVAILABLE', threadId: 'thread_1', draftedReply: 'Hello' },
-        validSender
+        {
+          type: 'NEW_REPLY_AVAILABLE',
+          threadId: 'thread_1',
+          draftedReply: 'Hello',
+        },
+        validSender,
       );
 
-      expect(document.querySelector('[data-reply-thread="thread_1"]')).not.toBeNull();
+      expect(
+        document.querySelector('[data-reply-thread="thread_1"]'),
+      ).not.toBeNull();
     });
 
     it('should reject messages from a foreign extension (spoofing attack)', () => {
       onMessageListener(
-        { type: 'NEW_REPLY_AVAILABLE', threadId: 'thread_1', draftedReply: 'Injected' },
-        foreignSender
+        {
+          type: 'NEW_REPLY_AVAILABLE',
+          threadId: 'thread_1',
+          draftedReply: 'Injected',
+        },
+        foreignSender,
       );
 
       expect(document.querySelector('[data-reply-thread]')).toBeNull();
@@ -289,8 +334,12 @@ describe('content.ts - reply injection', () => {
 
     it('should reject messages with no sender id (spoofing attack)', () => {
       onMessageListener(
-        { type: 'NEW_REPLY_AVAILABLE', threadId: 'thread_1', draftedReply: 'Injected' },
-        noIdSender
+        {
+          type: 'NEW_REPLY_AVAILABLE',
+          threadId: 'thread_1',
+          draftedReply: 'Injected',
+        },
+        noIdSender,
       );
 
       expect(document.querySelector('[data-reply-thread]')).toBeNull();
@@ -314,9 +363,13 @@ describe('content.ts - reply injection', () => {
         draftedReply: 'Auto-drafted reply',
       });
 
-      const replyContainer = document.querySelector('[data-reply-thread="thread_1"]');
+      const replyContainer = document.querySelector(
+        '[data-reply-thread="thread_1"]',
+      );
       expect(replyContainer).not.toBeNull();
-      expect(replyContainer!.querySelector('.lrp-reply-text')!.textContent).toBe('Auto-drafted reply');
+      expect(
+        replyContainer!.querySelector('.lrp-reply-text')!.textContent,
+      ).toBe('Auto-drafted reply');
     });
 
     it('should do nothing when draftedReply is missing', () => {

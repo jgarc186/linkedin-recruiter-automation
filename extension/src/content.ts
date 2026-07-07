@@ -3,19 +3,49 @@ import type { MessageData } from '../../shared/types';
 // Fallback selector chains — each array is tried in order; first match wins.
 // Prefer data-* attributes over class names where available (class names change; data attrs are stable).
 export const SELECTORS = {
-  container:    ['#msg-conversations-container', '[data-view-name="messaging-thread-container"]', '.msg-overlay-list-bubble'],
-  messageGroup: ['.msg-s-message-group', '[data-thread-id]', '.msg-s-event-listitem'],
-  senderName:   ['.msg-s-message-group__name', '[data-sender-name]', '.msg-s-profile-card__name'],
-  senderTitle:  ['.msg-s-message-group__title', '[data-sender-title]', '.msg-s-profile-card__headline'],
-  messageBody:  ['.msg-s-event-listitem__body', '[data-message-body]', '.msg-s-event__body'],
-  messageInput: ['.msg-form__contenteditable', '[data-placeholder][contenteditable]', '.msg-form__message-texteditor [contenteditable]'],
+  container: [
+    '#msg-conversations-container',
+    '[data-view-name="messaging-thread-container"]',
+    '.msg-overlay-list-bubble',
+  ],
+  messageGroup: [
+    '.msg-s-message-group',
+    '[data-thread-id]',
+    '.msg-s-event-listitem',
+  ],
+  senderName: [
+    '.msg-s-message-group__name',
+    '[data-sender-name]',
+    '.msg-s-profile-card__name',
+  ],
+  senderTitle: [
+    '.msg-s-message-group__title',
+    '[data-sender-title]',
+    '.msg-s-profile-card__headline',
+  ],
+  messageBody: [
+    '.msg-s-event-listitem__body',
+    '[data-message-body]',
+    '.msg-s-event__body',
+  ],
+  messageInput: [
+    '.msg-form__contenteditable',
+    '[data-placeholder][contenteditable]',
+    '.msg-form__message-texteditor [contenteditable]',
+  ],
 };
 
-export function queryFirst(root: Element | Document, selectors: string[]): Element | null {
+export function queryFirst(
+  root: Element | Document,
+  selectors: string[],
+): Element | null {
   for (let i = 0; i < selectors.length; i++) {
     const el = root.querySelector(selectors[i]);
     if (el) {
-      if (i > 0) console.warn(`[LRA] Primary selector failed, using fallback: ${selectors[i]}`);
+      if (i > 0)
+        console.warn(
+          `[LRA] Primary selector failed, using fallback: ${selectors[i]}`,
+        );
       return el;
     }
   }
@@ -23,11 +53,17 @@ export function queryFirst(root: Element | Document, selectors: string[]): Eleme
   return null;
 }
 
-export function queryAll(root: Element | Document, selectors: string[]): Element[] {
+export function queryAll(
+  root: Element | Document,
+  selectors: string[],
+): Element[] {
   for (let i = 0; i < selectors.length; i++) {
     const els = Array.from(root.querySelectorAll(selectors[i]));
     if (els.length > 0) {
-      if (i > 0) console.warn(`[LRA] Primary selector failed, using fallback: ${selectors[i]}`);
+      if (i > 0)
+        console.warn(
+          `[LRA] Primary selector failed, using fallback: ${selectors[i]}`,
+        );
       return els;
     }
   }
@@ -72,10 +108,13 @@ function pruneProcessedMessages(): void {
 export function isRecruiterMessage(text: string): boolean {
   if (!text) return false;
   const lowerText = text.toLowerCase();
-  return RECRUITER_KEYWORDS.some(keyword => lowerText.includes(keyword));
+  return RECRUITER_KEYWORDS.some((keyword) => lowerText.includes(keyword));
 }
 
-export function extractMessageData(element: Element, messageId: string): MessageData {
+export function extractMessageData(
+  element: Element,
+  messageId: string,
+): MessageData {
   const threadId = element.getAttribute('data-thread-id') || 'unknown';
 
   // Try to find name
@@ -123,17 +162,22 @@ export function detectNewMessages(): MessageData[] {
     const content = bodyElement?.textContent?.trim() || '';
 
     if (isRecruiterMessage(content)) {
-      const messageData = extractMessageData(group, `msg_${threadId}_${Date.now()}`);
+      const messageData = extractMessageData(
+        group,
+        `msg_${threadId}_${Date.now()}`,
+      );
       newMessages.push(messageData);
       processedMessages.add(threadId);
 
       // Send to background script for webhook processing
-      chrome.runtime?.sendMessage({
-        type: 'NEW_MESSAGE_DETECTED',
-        data: messageData,
-      }).catch(() => {
-        // Background script might not be ready, ignore
-      });
+      chrome.runtime
+        ?.sendMessage({
+          type: 'NEW_MESSAGE_DETECTED',
+          data: messageData,
+        })
+        .catch(() => {
+          // Background script might not be ready, ignore
+        });
     }
   });
 
@@ -150,11 +194,15 @@ export function injectReplyButton(threadId: string, reply: string): void {
   const container = queryFirst(document, SELECTORS.container);
   if (!container) return;
 
-  const threadEl = container.querySelector(safeSelector('data-thread-id', threadId));
+  const threadEl = container.querySelector(
+    safeSelector('data-thread-id', threadId),
+  );
   if (!threadEl) return;
 
   // Check for existing reply container -- update text if found
-  const existing = document.querySelector(safeSelector('data-reply-thread', threadId));
+  const existing = document.querySelector(
+    safeSelector('data-reply-thread', threadId),
+  );
   if (existing) {
     const textEl = existing.querySelector('.lrp-reply-text');
     // Security: textContent (not innerHTML) prevents XSS from backend-supplied reply
@@ -194,7 +242,9 @@ export function injectReplyButton(threadId: string, reply: string): void {
 
 export function sendReply(threadId: string, text: string): void {
   const threadSelector = safeSelector('data-thread-id', threadId);
-  const inputSelectors = SELECTORS.messageInput.map(s => `${s}${threadSelector}`);
+  const inputSelectors = SELECTORS.messageInput.map(
+    (s) => `${s}${threadSelector}`,
+  );
   const input = queryFirst(document, inputSelectors) as HTMLElement | null;
 
   if (!input) return;
@@ -227,7 +277,7 @@ export function sendReply(threadId: string, text: string): void {
       cancelable: false,
       inputType: 'insertText',
       data: text,
-    })
+    }),
   );
 }
 
@@ -247,7 +297,7 @@ export function handleReplyMessage(message: ReplyMessage): void {
 
 export function onMessageListener(
   message: ReplyMessage,
-  sender: chrome.runtime.MessageSender
+  sender: chrome.runtime.MessageSender,
 ): void {
   if (sender.id !== chrome.runtime.id) return;
   handleReplyMessage(message);
@@ -276,7 +326,8 @@ export function handleVisibilityChange(): void {
       debounceTimer = null;
     }
   } else {
-    const container = queryFirst(document, SELECTORS.container) || document.body;
+    const container =
+      queryFirst(document, SELECTORS.container) || document.body;
     observer?.observe(container, { childList: true, subtree: true });
     detectNewMessages();
   }

@@ -52,9 +52,13 @@ describe('content.ts', () => {
 
   describe('isRecruiterMessage', () => {
     it('should return true for messages containing recruiter keywords', () => {
-      expect(isRecruiterMessage('I have an exciting opportunity for you')).toBe(true);
+      expect(isRecruiterMessage('I have an exciting opportunity for you')).toBe(
+        true,
+      );
       expect(isRecruiterMessage('We are hiring for a senior role')).toBe(true);
-      expect(isRecruiterMessage('This position would be perfect for you')).toBe(true);
+      expect(isRecruiterMessage('This position would be perfect for you')).toBe(
+        true,
+      );
     });
 
     it('should return false for non-recruiter messages', () => {
@@ -93,7 +97,9 @@ describe('content.ts', () => {
       expect(result.message_id).toBe('msg_456');
       expect(result.thread_id).toBe('thread_123');
       expect(result.sender.name).toBe('Jane Smith');
-      expect(result.sender.title).toBe('Senior Technical Recruiter at TechCorp');
+      expect(result.sender.title).toBe(
+        'Senior Technical Recruiter at TechCorp',
+      );
       expect(result.sender.company).toBe('TechCorp');
       expect(result.content).toContain('Senior Backend Engineer');
     });
@@ -227,7 +233,7 @@ describe('content.ts', () => {
           data: expect.objectContaining({
             thread_id: 'thread_bg',
           }),
-        })
+        }),
       );
     });
 
@@ -240,7 +246,8 @@ describe('content.ts', () => {
         const group = document.createElement('div');
         group.className = 'msg-s-message-group';
         group.setAttribute('data-thread-id', `thread_${i}`);
-        group.innerHTML = '<div class="msg-s-event-listitem__body"><p>I have an opportunity for you</p></div>';
+        group.innerHTML =
+          '<div class="msg-s-event-listitem__body"><p>I have an opportunity for you</p></div>';
         container.appendChild(group);
       }
 
@@ -253,7 +260,8 @@ describe('content.ts', () => {
       const earlyGroup = document.createElement('div');
       earlyGroup.className = 'msg-s-message-group';
       earlyGroup.setAttribute('data-thread-id', 'thread_0');
-      earlyGroup.innerHTML = '<div class="msg-s-event-listitem__body"><p>I have an opportunity for you</p></div>';
+      earlyGroup.innerHTML =
+        '<div class="msg-s-event-listitem__body"><p>I have an opportunity for you</p></div>';
       container.appendChild(earlyGroup);
 
       const messages = detectNewMessages();
@@ -270,7 +278,9 @@ describe('content.ts', () => {
           </div>
         </div>
       `;
-      (global as any).chrome.runtime.sendMessage = vi.fn().mockRejectedValue(new Error('context invalid'));
+      (global as any).chrome.runtime.sendMessage = vi
+        .fn()
+        .mockRejectedValue(new Error('context invalid'));
 
       detectNewMessages();
 
@@ -300,7 +310,7 @@ describe('content.ts', () => {
 
       // Mock chrome.runtime.onMessage
       (global as any).chrome = {
-        ...((global as any).chrome),
+        ...(global as any).chrome,
         runtime: {
           sendMessage: vi.fn().mockResolvedValue(undefined),
           onMessage: { addListener: vi.fn() },
@@ -323,7 +333,7 @@ describe('content.ts', () => {
       }));
 
       (global as any).chrome = {
-        ...((global as any).chrome),
+        ...(global as any).chrome,
         runtime: {
           sendMessage: vi.fn().mockResolvedValue(undefined),
           onMessage: { addListener: vi.fn() },
@@ -346,7 +356,7 @@ describe('content.ts', () => {
 
       const mockAddListener = vi.fn();
       (global as any).chrome = {
-        ...((global as any).chrome),
+        ...(global as any).chrome,
         runtime: {
           sendMessage: vi.fn().mockResolvedValue(undefined),
           onMessage: { addListener: mockAddListener },
@@ -367,7 +377,7 @@ describe('content.ts', () => {
         disconnect: vi.fn(),
       }));
       (global as any).chrome = {
-        ...((global as any).chrome),
+        ...(global as any).chrome,
         runtime: {
           sendMessage: vi.fn().mockResolvedValue(undefined),
           onMessage: { addListener: vi.fn() },
@@ -376,7 +386,10 @@ describe('content.ts', () => {
 
       initContentScript();
 
-      expect(mockObserve).toHaveBeenCalledWith(document.body, { childList: true, subtree: true });
+      expect(mockObserve).toHaveBeenCalledWith(document.body, {
+        childList: true,
+        subtree: true,
+      });
     });
   });
 
@@ -396,7 +409,7 @@ describe('content.ts', () => {
       }));
 
       (global as any).chrome = {
-        ...((global as any).chrome),
+        ...(global as any).chrome,
         runtime: {
           sendMessage: vi.fn().mockResolvedValue(undefined),
           onMessage: {
@@ -416,7 +429,8 @@ describe('content.ts', () => {
 
     it('cleanup() clears an active debounce timer', () => {
       // Trigger the observer callback to arm the debounce timer
-      const observerCallback = (global as any).MutationObserver.mock.calls[0][0];
+      const observerCallback = (global as any).MutationObserver.mock
+        .calls[0][0];
       observerCallback([]);
       cleanup();
       // disconnect still called exactly once — no second fire from the timer
@@ -431,37 +445,64 @@ describe('content.ts', () => {
 
     it('cleanup() removes the onMessage listener', () => {
       cleanup();
-      expect((global as any).chrome.runtime.onMessage.removeListener).toHaveBeenCalledWith(onMessageListener);
+      expect(
+        (global as any).chrome.runtime.onMessage.removeListener,
+      ).toHaveBeenCalledWith(onMessageListener);
     });
 
     it('handleVisibilityChange() disconnects observer when document becomes hidden', () => {
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
       handleVisibilityChange();
       expect(mockDisconnect).toHaveBeenCalledOnce();
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: false,
+        configurable: true,
+      });
     });
 
     it('handleVisibilityChange() clears an active debounce timer when document becomes hidden', () => {
-      const observerCallback = (global as any).MutationObserver.mock.calls[0][0];
+      const observerCallback = (global as any).MutationObserver.mock
+        .calls[0][0];
       observerCallback([]); // arms the debounce timer
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
       handleVisibilityChange();
       expect(mockDisconnect).toHaveBeenCalledOnce();
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: false,
+        configurable: true,
+      });
     });
 
     it('handleVisibilityChange() re-observes the container when document becomes visible', () => {
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
       handleVisibilityChange();
       mockObserve.mockClear();
 
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: false,
+        configurable: true,
+      });
       handleVisibilityChange();
-      expect(mockObserve).toHaveBeenCalledWith(expect.any(Element), { childList: true, subtree: true });
+      expect(mockObserve).toHaveBeenCalledWith(expect.any(Element), {
+        childList: true,
+        subtree: true,
+      });
     });
 
     it('handleVisibilityChange() runs detectNewMessages when document becomes visible', () => {
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
       handleVisibilityChange();
 
       document.body.innerHTML = `
@@ -474,11 +515,14 @@ describe('content.ts', () => {
       resetProcessedMessages();
       (global as any).chrome.runtime.sendMessage.mockClear();
 
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: false,
+        configurable: true,
+      });
       handleVisibilityChange();
 
       expect((global as any).chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'NEW_MESSAGE_DETECTED' })
+        expect.objectContaining({ type: 'NEW_MESSAGE_DETECTED' }),
       );
     });
 
@@ -492,7 +536,10 @@ describe('content.ts', () => {
     it('initContentScript() registers visibilitychange listener on document', () => {
       const spy = vi.spyOn(document, 'addEventListener');
       initContentScript();
-      expect(spy).toHaveBeenCalledWith('visibilitychange', handleVisibilityChange);
+      expect(spy).toHaveBeenCalledWith(
+        'visibilitychange',
+        handleVisibilityChange,
+      );
       spy.mockRestore();
     });
 
@@ -509,7 +556,8 @@ describe('content.ts', () => {
       resetProcessedMessages();
       (global as any).chrome.runtime.sendMessage.mockClear();
 
-      const observerCallback = (global as any).MutationObserver.mock.calls[0][0];
+      const observerCallback = (global as any).MutationObserver.mock
+        .calls[0][0];
       observerCallback([]);
 
       // Timer has not fired yet
@@ -518,7 +566,7 @@ describe('content.ts', () => {
       vi.advanceTimersByTime(500);
 
       expect((global as any).chrome.runtime.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'NEW_MESSAGE_DETECTED' })
+        expect.objectContaining({ type: 'NEW_MESSAGE_DETECTED' }),
       );
 
       vi.useRealTimers();
@@ -526,7 +574,8 @@ describe('content.ts', () => {
 
     it('MutationObserver debounce cancels an existing timer when mutations fire rapidly', () => {
       vi.useFakeTimers();
-      const observerCallback = (global as any).MutationObserver.mock.calls[0][0];
+      const observerCallback = (global as any).MutationObserver.mock
+        .calls[0][0];
 
       observerCallback([]); // first fire — no existing timer (false branch)
       observerCallback([]); // second fire — timer is now set, cancels it (true branch)
@@ -538,10 +587,16 @@ describe('content.ts', () => {
       document.body.innerHTML = ''; // remove #msg-conversations-container
       mockObserve.mockClear();
 
-      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+      Object.defineProperty(document, 'hidden', {
+        value: false,
+        configurable: true,
+      });
       handleVisibilityChange();
 
-      expect(mockObserve).toHaveBeenCalledWith(document.body, { childList: true, subtree: true });
+      expect(mockObserve).toHaveBeenCalledWith(document.body, {
+        childList: true,
+        subtree: true,
+      });
     });
   });
 });

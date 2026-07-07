@@ -16,7 +16,15 @@ export interface UserCriteria {
 export const DEFAULT_CRITERIA: UserCriteria = {
   minSeniority: 'senior',
   preferredTechStack: ['Go', 'Rust', 'Distributed Systems', 'Backend'],
-  avoidKeywords: ['PHP', 'WordPress', 'Staff Augmentation', 'Frontend-only', 'Frontend only', 'Consulting', 'Contract'],
+  avoidKeywords: [
+    'PHP',
+    'WordPress',
+    'Staff Augmentation',
+    'Frontend-only',
+    'Frontend only',
+    'Consulting',
+    'Contract',
+  ],
   locations: ['Remote', 'Charlotte, NC'],
   minCompensation: 200000,
 };
@@ -55,7 +63,8 @@ export interface WebhookReplyPayload {
   calendar_error?: string;
 }
 
-export type MessageStatus = 'pending' | 'not_interested' | 'tell_me_more' | 'lets_talk' | 'replied';
+export type MessageStatus =
+  'pending' | 'not_interested' | 'tell_me_more' | 'lets_talk' | 'replied';
 
 export interface TelegramCallbackData {
   message_id: string;

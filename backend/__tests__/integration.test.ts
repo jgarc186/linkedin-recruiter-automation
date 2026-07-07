@@ -54,15 +54,20 @@ vi.mock('../src/services/telegram.js', () => ({
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
-  generateTimeSlots: vi.fn().mockReturnValue([
-    '2026-03-30T14:00:00.000Z',
-    '2026-03-30T18:00:00.000Z',
-    '2026-03-30T20:00:00.000Z',
-  ]),
+  generateTimeSlots: vi
+    .fn()
+    .mockReturnValue([
+      '2026-03-30T14:00:00.000Z',
+      '2026-03-30T18:00:00.000Z',
+      '2026-03-30T20:00:00.000Z',
+    ]),
   scheduleMeeting: vi.fn().mockResolvedValue({
     id: 'event_int_1',
     summary: 'Interview',
-    start: { dateTime: '2026-03-30T14:00:00.000Z', timeZone: 'America/New_York' },
+    start: {
+      dateTime: '2026-03-30T14:00:00.000Z',
+      timeZone: 'America/New_York',
+    },
     end: { dateTime: '2026-03-30T15:00:00.000Z', timeZone: 'America/New_York' },
   }),
 }));
@@ -70,7 +75,11 @@ vi.mock('../src/services/calendar.js', () => ({
 // Use REAL database (not mocked) — this is what makes it an integration test
 // database.js is NOT mocked, so it uses real SQLite in-memory
 
-import { sendApprovalRequest, handleCallbackQuery, sendCalendarErrorNotification } from '../src/services/telegram.js';
+import {
+  sendApprovalRequest,
+  handleCallbackQuery,
+  sendCalendarErrorNotification,
+} from '../src/services/telegram.js';
 import { scheduleMeeting } from '../src/services/calendar.js';
 
 describe('integration: full webhook flow with real database', () => {
@@ -88,17 +97,20 @@ describe('integration: full webhook flow with real database', () => {
 
   it('should store message in DB, then retrieve it during callback, then deliver via pending-replies', async () => {
     // Step 1: Send a message from the extension
-    const messageResponse = await app.inject(authPost('/webhook/message', {
-      message_id: 'msg_int_1',
-      thread_id: 'thread_int_1',
-      sender: {
-        name: 'Integration Recruiter',
-        title: 'VP Engineering',
-        company: 'IntegrationCorp',
-      },
-      content: 'We have a senior Go backend role with distributed systems. Remote, $250K.',
-      timestamp: '2026-03-26T17:00:00Z',
-    }));
+    const messageResponse = await app.inject(
+      authPost('/webhook/message', {
+        message_id: 'msg_int_1',
+        thread_id: 'thread_int_1',
+        sender: {
+          name: 'Integration Recruiter',
+          title: 'VP Engineering',
+          company: 'IntegrationCorp',
+        },
+        content:
+          'We have a senior Go backend role with distributed systems. Remote, $250K.',
+        timestamp: '2026-03-26T17:00:00Z',
+      }),
+    );
 
     expect(messageResponse.statusCode).toBe(200);
     const messageBody = JSON.parse(messageResponse.payload);
@@ -108,7 +120,7 @@ describe('integration: full webhook flow with real database', () => {
     // Verify Telegram approval was sent
     expect(vi.mocked(sendApprovalRequest)).toHaveBeenCalledWith(
       expect.objectContaining({ message_id: 'msg_int_1' }),
-      '123456789'
+      '123456789',
     );
 
     // Step 2: Simulate Telegram callback (user taps "let's talk")
@@ -165,15 +177,24 @@ describe('integration: full webhook flow with real database', () => {
   });
 
   it('should surface calendar failure with partial success flag and Telegram notification', async () => {
-    await app.inject(authPost('/webhook/message', {
-      message_id: 'msg_int_3',
-      thread_id: 'thread_int_3',
-      sender: { name: 'Cal Fail Recruiter', title: 'Recruiter', company: 'CalFailCorp' },
-      content: 'Senior Go backend role, remote, $300K distributed systems focus.',
-      timestamp: '2026-03-26T19:00:00Z',
-    }));
+    await app.inject(
+      authPost('/webhook/message', {
+        message_id: 'msg_int_3',
+        thread_id: 'thread_int_3',
+        sender: {
+          name: 'Cal Fail Recruiter',
+          title: 'Recruiter',
+          company: 'CalFailCorp',
+        },
+        content:
+          'Senior Go backend role, remote, $300K distributed systems focus.',
+        timestamp: '2026-03-26T19:00:00Z',
+      }),
+    );
 
-    vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Google Calendar quota exceeded'));
+    vi.mocked(scheduleMeeting).mockRejectedValueOnce(
+      new Error('Google Calendar quota exceeded'),
+    );
     vi.mocked(handleCallbackQuery).mockResolvedValueOnce({
       message_id: 'msg_int_3',
       action: 'lets_talk',
@@ -200,21 +221,26 @@ describe('integration: full webhook flow with real database', () => {
     expect(body.suggested_times).toHaveLength(3);
     expect(body.drafted_reply).toContain('CalFailCorp');
     expect(vi.mocked(sendCalendarErrorNotification)).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Cal Fail Recruiter', company: 'CalFailCorp' }),
+      expect.objectContaining({
+        name: 'Cal Fail Recruiter',
+        company: 'CalFailCorp',
+      }),
       'Google Calendar quota exceeded',
-      '123456789'
+      '123456789',
     );
   });
 
   it('should handle not_interested flow without scheduling', async () => {
     // Send message
-    await app.inject(authPost('/webhook/message', {
-      message_id: 'msg_int_2',
-      thread_id: 'thread_int_2',
-      sender: { name: 'Recruiter B', title: 'Recruiter', company: 'CorpB' },
-      content: 'PHP developer needed for WordPress project',
-      timestamp: '2026-03-26T18:00:00Z',
-    }));
+    await app.inject(
+      authPost('/webhook/message', {
+        message_id: 'msg_int_2',
+        thread_id: 'thread_int_2',
+        sender: { name: 'Recruiter B', title: 'Recruiter', company: 'CorpB' },
+        content: 'PHP developer needed for WordPress project',
+        timestamp: '2026-03-26T18:00:00Z',
+      }),
+    );
 
     // Callback with not_interested
     vi.mocked(handleCallbackQuery).mockResolvedValueOnce({

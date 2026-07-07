@@ -1,13 +1,26 @@
-import type { MessageData, WebhookReplyPayload, UserCriteria } from '../../shared/types';
+import type {
+  MessageData,
+  WebhookReplyPayload,
+  UserCriteria,
+} from '../../shared/types';
 import { loadStorageConfig, DEFAULT_WEBHOOK_URL } from './storageConfig';
 
-export async function computeHmacSha256(secret: string, data: string): Promise<string> {
+export async function computeHmacSha256(
+  secret: string,
+  data: string,
+): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
-    'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
   );
   const buf = await crypto.subtle.sign('HMAC', key, enc.encode(data));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 const PENDING_SENDS_KEY = 'pending_sends';
@@ -28,14 +41,19 @@ let hasWarnedMissingApiKey = false;
 
 function markMissingApiKey(): void {
   if (!hasWarnedMissingApiKey) {
-    console.warn('API key is missing. Open extension options and set it for this browser session.');
+    console.warn(
+      'API key is missing. Open extension options and set it for this browser session.',
+    );
     hasWarnedMissingApiKey = true;
   }
 
   if (chrome.action) {
     void chrome.action.setBadgeText({ text: MISSING_API_KEY_BADGE_TEXT });
     void chrome.action.setBadgeBackgroundColor({ color: '#B91C1C' });
-    void chrome.action.setTitle({ title: 'LinkedIn Recruiter Plugin: API key missing. Open options to set it.' });
+    void chrome.action.setTitle({
+      title:
+        'LinkedIn Recruiter Plugin: API key missing. Open options to set it.',
+    });
   }
 }
 
@@ -47,7 +65,11 @@ function clearMissingApiKeyState(): void {
   }
 }
 
-export async function getConfig(): Promise<{ webhookUrl: string; apiKey: string; criteria?: UserCriteria }> {
+export async function getConfig(): Promise<{
+  webhookUrl: string;
+  apiKey: string;
+  criteria?: UserCriteria;
+}> {
   try {
     return await loadStorageConfig();
   } catch {
@@ -84,7 +106,7 @@ async function enqueuePendingSend(data: MessageData): Promise<string> {
 
 async function removePendingSend(id: string): Promise<void> {
   const pending = await loadPendingSends();
-  const filtered = pending.filter(entry => entry.id !== id);
+  const filtered = pending.filter((entry) => entry.id !== id);
   await chrome.storage.local.set({ [PENDING_SENDS_KEY]: filtered });
 }
 
@@ -125,7 +147,9 @@ export async function handleWebhookSend(data: MessageData): Promise<void> {
 export async function processPendingSends(): Promise<void> {
   const pending = await loadPendingSends();
   const now = Date.now();
-  const nonStalePending = pending.filter(entry => now - entry.enqueuedAt <= PENDING_SEND_TTL_MS);
+  const nonStalePending = pending.filter(
+    (entry) => now - entry.enqueuedAt <= PENDING_SEND_TTL_MS,
+  );
 
   const { webhookUrl, apiKey, criteria } = await getConfig();
   if (!apiKey.trim()) {
@@ -139,7 +163,9 @@ export async function processPendingSends(): Promise<void> {
 
   for (const entry of nonStalePending) {
     if (entry.attempts >= MAX_RETRY_ATTEMPTS) {
-      console.error(`Dropping message ${entry.data.message_id} after ${MAX_RETRY_ATTEMPTS} failed attempts`);
+      console.error(
+        `Dropping message ${entry.data.message_id} after ${MAX_RETRY_ATTEMPTS} failed attempts`,
+      );
       continue;
     }
 
@@ -162,19 +188,26 @@ export async function processPendingSends(): Promise<void> {
         body,
       });
 
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok)
+        throw new Error(`HTTP error! status: ${response.status}`);
       // success — don't add to stillPending
     } catch {
       const newAttempts = entry.attempts + 1;
       const backoffMs = Math.pow(2, entry.attempts) * BASE_RETRY_DELAY_MS;
-      stillPending.push({ ...entry, attempts: newAttempts, nextRetryAt: now + backoffMs });
+      stillPending.push({
+        ...entry,
+        attempts: newAttempts,
+        nextRetryAt: now + backoffMs,
+      });
     }
   }
 
   await chrome.storage.local.set({ [PENDING_SENDS_KEY]: stillPending });
 }
 
-export async function handleWebhookResponse(response: WebhookReplyPayload): Promise<void> {
+export async function handleWebhookResponse(
+  response: WebhookReplyPayload,
+): Promise<void> {
   try {
     // Store the drafted reply
     await chrome.storage.local.set({
@@ -251,12 +284,12 @@ function onAlarmHandler(alarm: chrome.alarms.Alarm): void {
 function onMessageHandler(
   message: any,
   _sender: chrome.runtime.MessageSender,
-  sendResponse: (response: any) => void
+  sendResponse: (response: any) => void,
 ): boolean {
   if (message.type === 'NEW_MESSAGE_DETECTED') {
     handleWebhookSend(message.data)
       .then(() => sendResponse({ success: true }))
-      .catch(error => sendResponse({ success: false, error: error.message }));
+      .catch((error) => sendResponse({ success: false, error: error.message }));
     return true; // Keep channel open for async
   }
 

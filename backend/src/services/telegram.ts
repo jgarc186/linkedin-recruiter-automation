@@ -1,5 +1,9 @@
 import { Api } from 'grammy';
-import type { MessageData, RecruiterProfile, TelegramCallbackData } from '../../../shared/types.js';
+import type {
+  MessageData,
+  RecruiterProfile,
+  TelegramCallbackData,
+} from '../../../shared/types.js';
 
 // Minimal shape of the fields we read from a Telegram callback_query update.
 // We receive these via our own webhook route (not grammy's update handling),
@@ -61,7 +65,7 @@ export const createInlineKeyboard = (messageId: string) => {
         callback_data: JSON.stringify({ m: messageId, a: 'tm' }),
       },
       {
-        text: '✅ Let\'s talk',
+        text: "✅ Let's talk",
         callback_data: JSON.stringify({ m: messageId, a: 'lt' }),
       },
     ],
@@ -70,10 +74,11 @@ export const createInlineKeyboard = (messageId: string) => {
 
 export async function sendApprovalRequest(
   messageData: MessageData,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const { sender, content } = messageData;
-  const truncatedContent = content.length > 500 ? `${content.substring(0, 500)}...` : content;
+  const truncatedContent =
+    content.length > 500 ? `${content.substring(0, 500)}...` : content;
 
   const text = `
 📬 *New Recruiter Message*
@@ -97,7 +102,7 @@ _Reply with an option below:_
 }
 
 export async function handleCallbackQuery(
-  query: TelegramCallbackQuery
+  query: TelegramCallbackQuery,
 ): Promise<TelegramCallbackData> {
   // Answer the callback query (removes loading spinner)
   await getBot().answerCallbackQuery(query.id);
@@ -110,7 +115,9 @@ export async function handleCallbackQuery(
     const raw = JSON.parse(query.data);
     const callbackData: TelegramCallbackData = {
       message_id: raw.m || raw.message_id,
-      action: (ACTION_CODES[raw.a] || raw.action || raw.a) as TelegramCallbackData['action'],
+      action: (ACTION_CODES[raw.a] ||
+        raw.action ||
+        raw.a) as TelegramCallbackData['action'],
     };
 
     // Keep original message formatting intact and send a separate confirmation.
@@ -121,18 +128,20 @@ export async function handleCallbackQuery(
         lets_talk: '✅',
       }[callbackData.action];
 
-      const selectedAction = escapeTelegramMarkdownV2(callbackData.action.replace(/_/g, ' '));
+      const selectedAction = escapeTelegramMarkdownV2(
+        callbackData.action.replace(/_/g, ' '),
+      );
 
       await getBot().sendMessage(
         query.message.chat.id,
         `${choiceEmoji} *You selected:* ${selectedAction}`,
-        { parse_mode: 'MarkdownV2' }
+        { parse_mode: 'MarkdownV2' },
       );
 
       await getBot().editMessageReplyMarkup(
         query.message.chat.id,
         query.message.message_id,
-        { reply_markup: { inline_keyboard: [] } }
+        { reply_markup: { inline_keyboard: [] } },
       );
     }
 
@@ -145,7 +154,7 @@ export async function handleCallbackQuery(
 export async function sendCalendarErrorNotification(
   recruiter: RecruiterProfile,
   errorMessage: string,
-  userId: string
+  userId: string,
 ): Promise<void> {
   const name = escapeTelegramMarkdownV2(recruiter.name);
   const company = escapeTelegramMarkdownV2(recruiter.company);
@@ -154,6 +163,6 @@ export async function sendCalendarErrorNotification(
   await getBot().sendMessage(
     userId,
     `⚠️ *Calendar scheduling failed*\n\nCould not create event for *${name}* from *${company}*\\.\n\n_Error:_ ${error}`,
-    { parse_mode: 'MarkdownV2' }
+    { parse_mode: 'MarkdownV2' },
   );
 }

@@ -39,8 +39,8 @@ function matchesTech(lowerContent: string, keyword: string): boolean {
 }
 
 const CURRENCY_TO_USD: Record<string, number> = {
-  '$': 1.0,
-  '€': 1.10, // static approximation — not live FX; close enough for a heuristic scorer
+  $: 1.0,
+  '€': 1.1, // static approximation — not live FX; close enough for a heuristic scorer
   '£': 1.27,
 };
 
@@ -93,13 +93,31 @@ export function analyzeRole(messageData: MessageData): AnalysisResult {
 
   // Check seniority
   const minRank = SENIORITY_RANKS[criteria.minSeniority.toLowerCase()] ?? 3;
-  const hasPrincipal = lowerContent.includes('principal') || lowerTitle.includes('principal');
-  const hasStaff = lowerContent.includes('staff') || lowerTitle.includes('staff');
-  const hasSenior = lowerContent.includes('senior') || lowerTitle.includes('senior');
-  const hasMid = lowerContent.includes('mid-level') || lowerContent.includes('mid level') || lowerTitle.includes('mid-level') || lowerTitle.includes('mid level');
-  const hasJunior = lowerContent.includes('junior') || lowerTitle.includes('junior');
+  const hasPrincipal =
+    lowerContent.includes('principal') || lowerTitle.includes('principal');
+  const hasStaff =
+    lowerContent.includes('staff') || lowerTitle.includes('staff');
+  const hasSenior =
+    lowerContent.includes('senior') || lowerTitle.includes('senior');
+  const hasMid =
+    lowerContent.includes('mid-level') ||
+    lowerContent.includes('mid level') ||
+    lowerTitle.includes('mid-level') ||
+    lowerTitle.includes('mid level');
+  const hasJunior =
+    lowerContent.includes('junior') || lowerTitle.includes('junior');
 
-  const detectedRank = hasPrincipal ? 5 : hasStaff ? 4 : hasSenior ? 3 : hasMid ? 2 : hasJunior ? 1 : 0;
+  const detectedRank = hasPrincipal
+    ? 5
+    : hasStaff
+      ? 4
+      : hasSenior
+        ? 3
+        : hasMid
+          ? 2
+          : hasJunior
+            ? 1
+            : 0;
 
   if (detectedRank > 0 && detectedRank >= minRank) {
     if (detectedRank >= 4) {
@@ -115,11 +133,12 @@ export function analyzeRole(messageData: MessageData): AnalysisResult {
   }
 
   // Check for avoid keywords (negative signals)
-  const avoidLower = criteria.avoidKeywords.map(k => k.toLowerCase());
-  const hasAvoidKeywords = avoidLower.some(kw => lowerContent.includes(kw));
-  const isAgency = lowerTitle.includes('consulting') ||
-                   lowerTitle.includes('staffing') ||
-                   lowerContent.includes('staff augmentation');
+  const avoidLower = criteria.avoidKeywords.map((k) => k.toLowerCase());
+  const hasAvoidKeywords = avoidLower.some((kw) => lowerContent.includes(kw));
+  const isAgency =
+    lowerTitle.includes('consulting') ||
+    lowerTitle.includes('staffing') ||
+    lowerContent.includes('staff augmentation');
 
   // Check compensation
   const compThresholdK = criteria.minCompensation / 1000;
@@ -130,17 +149,21 @@ export function analyzeRole(messageData: MessageData): AnalysisResult {
       reasons.push(`Compensation $${comp}K meets threshold`);
     } else {
       score -= 0.3;
-      reasons.push(`Compensation $${comp}K below $${compThresholdK}K threshold`);
+      reasons.push(
+        `Compensation $${comp}K below $${compThresholdK}K threshold`,
+      );
     }
   }
 
   // Check locations
-  const matchedLocation = criteria.locations.find(loc =>
-    lowerContent.includes(loc.toLowerCase())
+  const matchedLocation = criteria.locations.find((loc) =>
+    lowerContent.includes(loc.toLowerCase()),
   );
   if (matchedLocation) {
     score += 0.1;
-    reasons.push(`Location matches preference (${criteria.locations.join('/')})`);
+    reasons.push(
+      `Location matches preference (${criteria.locations.join('/')})`,
+    );
   }
 
   // Negative adjustments
@@ -176,29 +199,36 @@ function formatTimeSlots(suggestedTimes?: string[]): string {
     return '(Please check my calendar for available times)';
   }
 
-  return suggestedTimes.map(iso => {
-    const d = new Date(iso);
-    const day = d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/New_York' });
-    const time = d.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZone: 'America/New_York',
-    });
-    return `- ${day} ${time} ET`;
-  }).join('\n');
+  return suggestedTimes
+    .map((iso) => {
+      const d = new Date(iso);
+      const day = d.toLocaleDateString('en-US', {
+        weekday: 'long',
+        timeZone: 'America/New_York',
+      });
+      const time = d.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: 'America/New_York',
+      });
+      return `- ${day} ${time} ET`;
+    })
+    .join('\n');
 }
 
 export function draftReply(
   choice: 'not_interested' | 'tell_me_more' | 'lets_talk',
   messageData: MessageData,
-  suggestedTimes?: string[]
+  suggestedTimes?: string[],
 ): string {
   const { sender } = messageData;
   const resolved = messageData.criteria ?? DEFAULT_CRITERIA;
 
   switch (choice) {
     case 'not_interested': {
-      const seniority = resolved.minSeniority.charAt(0).toUpperCase() + resolved.minSeniority.slice(1);
+      const seniority =
+        resolved.minSeniority.charAt(0).toUpperCase() +
+        resolved.minSeniority.slice(1);
       const techFocus = resolved.preferredTechStack.join('/');
       return `Hi ${sender.name.split(' ')[0]},
 

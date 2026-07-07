@@ -40,6 +40,7 @@ npm install
 ### 2. Configure Environment
 
 **Backend** (`backend/.env`):
+
 ```env
 # Telegram Bot (get from @BotFather)
 TELEGRAM_BOT_TOKEN=your_bot_token
@@ -59,6 +60,7 @@ HOST=127.0.0.1
 ```
 
 **Extension** (`extension/.env`):
+
 ```env
 WEBHOOK_URL=http://localhost:8000/webhook/message
 API_KEY=your_secret_key

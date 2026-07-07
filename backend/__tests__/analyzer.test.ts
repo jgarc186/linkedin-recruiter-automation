@@ -42,7 +42,9 @@ describe('analyzer.ts', () => {
     });
 
     it('takes the max when equity and salary both appear (equity before base)', () => {
-      expect(parseCompensation('equity worth $50k and base salary of $250k')).toBe(250);
+      expect(
+        parseCompensation('equity worth $50k and base salary of $250k'),
+      ).toBe(250);
     });
 
     it('parses €200,000 full Euro amount', () => {
@@ -93,7 +95,8 @@ describe('analyzer.ts', () => {
     it('should return high confidence for Go/Rust roles', () => {
       const message = {
         ...baseMessage,
-        content: 'We are hiring Senior Backend Engineers with Go experience. Remote position paying $250K.',
+        content:
+          'We are hiring Senior Backend Engineers with Go experience. Remote position paying $250K.',
       };
 
       const result = analyzeRole(message);
@@ -106,7 +109,10 @@ describe('analyzer.ts', () => {
     it('should return moderate confidence for general backend roles without seniority', () => {
       const message = {
         ...baseMessage,
-        sender: { ...baseMessage.sender, title: 'Technical Recruiter at TechCorp' }, // Neutral title without seniority
+        sender: {
+          ...baseMessage.sender,
+          title: 'Technical Recruiter at TechCorp',
+        }, // Neutral title without seniority
         content: 'We have a Backend Engineer position available.',
       };
 
@@ -120,7 +126,8 @@ describe('analyzer.ts', () => {
     it('should return low confidence for frontend roles', () => {
       const message = {
         ...baseMessage,
-        content: 'We are looking for a Senior Frontend Developer with React experience.',
+        content:
+          'We are looking for a Senior Frontend Developer with React experience.',
       };
 
       const result = analyzeRole(message);
@@ -132,7 +139,8 @@ describe('analyzer.ts', () => {
     it('should detect PHP/WordPress and reject', () => {
       const message = {
         ...baseMessage,
-        content: 'Looking for a PHP developer with WordPress experience for a consulting project.',
+        content:
+          'Looking for a PHP developer with WordPress experience for a consulting project.',
       };
 
       const result = analyzeRole(message);
@@ -148,7 +156,8 @@ describe('analyzer.ts', () => {
           ...baseMessage.sender,
           title: 'Recruiter at Staffing Solutions Inc',
         },
-        content: 'We have a contract position available for a backend developer.',
+        content:
+          'We have a contract position available for a backend developer.',
       };
 
       const result = analyzeRole(message);
@@ -204,13 +213,16 @@ describe('analyzer.ts', () => {
       };
       const result = analyzeRole(message);
       // €150k * 1.10 = 165K USD, below 200K threshold
-      expect(result.reasons).toContain('Compensation $165K below $200K threshold');
+      expect(result.reasons).toContain(
+        'Compensation $165K below $200K threshold',
+      );
     });
 
     it('should pick base salary over equity when both appear (max wins)', () => {
       const message = {
         ...baseMessage,
-        content: 'Senior Backend Engineer. Equity worth $50k; base salary $250k.',
+        content:
+          'Senior Backend Engineer. Equity worth $50k; base salary $250k.',
       };
       const result = analyzeRole(message);
       expect(result.reasons).toContain('Compensation $250K meets threshold');
@@ -222,7 +234,9 @@ describe('analyzer.ts', () => {
         content: 'Backend role at a platform serving 500k users.',
       };
       const result = analyzeRole(message);
-      expect(result.reasons.some(r => r.includes('Compensation'))).toBe(false);
+      expect(result.reasons.some((r) => r.includes('Compensation'))).toBe(
+        false,
+      );
     });
 
     it('should not treat large funding amounts as compensation', () => {
@@ -231,7 +245,9 @@ describe('analyzer.ts', () => {
         content: 'We raised $5,000,000 in Series A funding.',
       };
       const result = analyzeRole(message);
-      expect(result.reasons.some(r => r.includes('Compensation'))).toBe(false);
+      expect(result.reasons.some((r) => r.includes('Compensation'))).toBe(
+        false,
+      );
     });
 
     it('should detect Rust keyword and boost score', () => {
@@ -280,7 +296,9 @@ describe('analyzer.ts', () => {
 
       const result = analyzeRole(message);
 
-      expect(result.reasons).toContain('Agency/consulting role - lower priority');
+      expect(result.reasons).toContain(
+        'Agency/consulting role - lower priority',
+      );
     });
 
     it('should detect location preference for charlotte', () => {
@@ -291,13 +309,16 @@ describe('analyzer.ts', () => {
 
       const result = analyzeRole(message);
 
-      expect(result.reasons).toContain('Location matches preference (Remote/Charlotte, NC)');
+      expect(result.reasons).toContain(
+        'Location matches preference (Remote/Charlotte, NC)',
+      );
     });
 
     it('should use word-boundary matching for "go" to avoid false positives', () => {
       const message = {
         ...baseMessage,
-        content: 'We are looking for someone with good communication skills. Goals include team collaboration.',
+        content:
+          'We are looking for someone with good communication skills. Goals include team collaboration.',
       };
 
       const result = analyzeRole(message);
@@ -352,7 +373,11 @@ describe('analyzer.ts', () => {
     it('should score mid-level role when minSeniority threshold allows it', () => {
       const message: MessageData = {
         ...baseMessage,
-        sender: { name: 'Jane Smith', title: 'Technical Recruiter', company: 'TechCorp' },
+        sender: {
+          name: 'Jane Smith',
+          title: 'Technical Recruiter',
+          company: 'TechCorp',
+        },
         content: 'We have a mid-level backend engineer position available.',
         criteria: {
           minSeniority: 'mid',
@@ -495,7 +520,7 @@ describe('analyzer.ts', () => {
       const reply = draftReply('not_interested', mockMessage);
 
       expect(reply).toContain('Thanks');
-      expect(reply).toContain('doesn\'t align');
+      expect(reply).toContain("doesn't align");
       expect(reply).toBeDefined();
     });
 
@@ -550,7 +575,9 @@ describe('analyzer.ts', () => {
     it('should use default criteria when none provided', () => {
       const reply = draftReply('not_interested', mockMessage);
 
-      expect(reply).toContain('Senior+ Engineer roles in Go/Rust/Distributed Systems/Backend');
+      expect(reply).toContain(
+        'Senior+ Engineer roles in Go/Rust/Distributed Systems/Backend',
+      );
     });
   });
 });

@@ -2,7 +2,9 @@ export interface ConnectionStatus {
   backend: boolean;
 }
 
-export async function getConnectionStatus(webhookBaseUrl: string): Promise<ConnectionStatus> {
+export async function getConnectionStatus(
+  webhookBaseUrl: string,
+): Promise<ConnectionStatus> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3000);
@@ -19,7 +21,7 @@ export async function getConnectionStatus(webhookBaseUrl: string): Promise<Conne
 export async function getPendingMessagesCount(): Promise<number> {
   try {
     const data = await chrome.storage.local.get(null);
-    return Object.keys(data).filter(key => key.startsWith('reply_')).length;
+    return Object.keys(data).filter((key) => key.startsWith('reply_')).length;
   } catch {
     return 0;
   }

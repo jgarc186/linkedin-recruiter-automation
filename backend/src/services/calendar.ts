@@ -25,7 +25,7 @@ function etHourToUtc(date: Date, etHour: number): Date {
       timeZone: TIMEZONE,
       hour: 'numeric',
       hour12: false,
-    }).format(candidate)
+    }).format(candidate),
   );
 
   // Adjust if DST shifted it
@@ -48,7 +48,7 @@ export function generateTimeSlots(): string[] {
 
     // Skip weekends (0 = Sunday, 6 = Saturday)
     if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      etHours.forEach(etHour => {
+      etHours.forEach((etHour) => {
         if (slots.length < 3) {
           const slot = etHourToUtc(currentDate, etHour);
           slots.push(slot.toISOString());
@@ -66,7 +66,7 @@ export async function createEvent(
   title: string,
   startTime: string,
   attendees: string[],
-  description: string
+  description: string,
 ): Promise<CalendarEvent> {
   if (!config.googleRefreshToken) {
     throw new Error('Google Calendar credentials not configured');
@@ -74,7 +74,7 @@ export async function createEvent(
 
   const oauth2Client = new OAuth2Client(
     config.googleClientId,
-    config.googleClientSecret
+    config.googleClientSecret,
   );
 
   oauth2Client.setCredentials({
@@ -97,7 +97,7 @@ export async function createEvent(
       dateTime: end.toISOString(),
       timeZone: TIMEZONE,
     },
-    attendees: attendees.map(email => ({ email })),
+    attendees: attendees.map((email) => ({ email })),
     reminders: {
       useDefault: false,
       overrides: [
@@ -129,7 +129,7 @@ export async function createEvent(
 
 export async function scheduleMeeting(
   recruiter: RecruiterProfile,
-  suggestedTimes: string[]
+  suggestedTimes: string[],
 ): Promise<CalendarEvent> {
   const title = `Interview with ${recruiter.name} from ${recruiter.company}`;
   const description = `

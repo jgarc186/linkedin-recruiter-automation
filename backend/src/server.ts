@@ -55,10 +55,18 @@ export async function createApp() {
           'Backend webhook API used by the Chrome extension to submit recruiter messages, receive drafted replies, and relay Telegram approval callbacks.',
         version: '1.0.0',
       },
-      servers: [{ url: `http://${config.host}:${config.port}`, description: 'Local server' }],
+      servers: [
+        {
+          url: `http://${config.host}:${config.port}`,
+          description: 'Local server',
+        },
+      ],
       tags: [
         { name: 'health', description: 'Service health and diagnostics' },
-        { name: 'webhook', description: 'Extension ↔ backend message and reply webhooks' },
+        {
+          name: 'webhook',
+          description: 'Extension ↔ backend message and reply webhooks',
+        },
       ],
       components: {
         securitySchemes: {
@@ -66,19 +74,22 @@ export async function createApp() {
             type: 'apiKey',
             in: 'header',
             name: 'X-API-Key',
-            description: 'Shared secret issued to the extension (EXTENSION_API_KEY).',
+            description:
+              'Shared secret issued to the extension (EXTENSION_API_KEY).',
           },
           requestSignature: {
             type: 'apiKey',
             in: 'header',
             name: 'X-Request-Signature',
-            description: 'HMAC-SHA256 signature of the raw request body, formatted as `sha256=<hex>`.',
+            description:
+              'HMAC-SHA256 signature of the raw request body, formatted as `sha256=<hex>`.',
           },
           telegramSecret: {
             type: 'apiKey',
             in: 'header',
             name: 'X-Telegram-Bot-Api-Secret-Token',
-            description: 'Secret token configured on the Telegram webhook (TELEGRAM_WEBHOOK_SECRET).',
+            description:
+              'Secret token configured on the Telegram webhook (TELEGRAM_WEBHOOK_SECRET).',
           },
         },
       },
@@ -103,7 +114,8 @@ export async function createApp() {
       schema: {
         tags: ['health'],
         summary: 'Health check',
-        description: 'Unauthenticated liveness probe. Always returns 200 when the server is up.',
+        description:
+          'Unauthenticated liveness probe. Always returns 200 when the server is up.',
         response: {
           200: {
             description: 'Server is healthy',
@@ -115,7 +127,7 @@ export async function createApp() {
     },
     async () => {
       return { status: 'ok' };
-    }
+    },
   );
 
   // Memory diagnostics — dev/test only, never expose in production
@@ -144,14 +156,17 @@ export async function createApp() {
       async () => {
         const { rss, heapTotal, heapUsed, external } = process.memoryUsage();
         return { rss, heapTotal, heapUsed, external };
-      }
+      },
     );
   }
 
   return app;
 }
 
-export function registerShutdownHandlers(app: FastifyInstance, timeoutMs = 10_000): void {
+export function registerShutdownHandlers(
+  app: FastifyInstance,
+  timeoutMs = 10_000,
+): void {
   let shuttingDown = false;
 
   const shutdown = async (signal: string) => {

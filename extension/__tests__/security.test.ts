@@ -63,7 +63,10 @@ const MOCK_MESSAGE: MessageData = {
   timestamp: '2026-01-01T00:00:00Z',
 };
 
-function linkedInThread(threadId: string, messageText = 'We have an opportunity for you') {
+function linkedInThread(
+  threadId: string,
+  messageText = 'We have an opportunity for you',
+) {
   return `
     <div id="msg-conversations-container">
       <div class="msg-s-message-group" data-thread-id="${threadId}">
@@ -108,7 +111,9 @@ describe('security: XSS prevention in DOM (content.ts)', () => {
 
       injectReplyButton('thread_xss', xss);
 
-      const textEl = document.querySelector('[data-reply-thread="thread_xss"] .lrp-reply-text');
+      const textEl = document.querySelector(
+        '[data-reply-thread="thread_xss"] .lrp-reply-text',
+      );
       expect(textEl).not.toBeNull();
 
       // textContent must equal the raw payload — browser escapes < > when set via textContent
@@ -117,7 +122,7 @@ describe('security: XSS prevention in DOM (content.ts)', () => {
       // No live <script> or <img> tags were created in the DOM
       expect(document.querySelector('script')).toBeNull();
       expect(document.querySelector('iframe')).toBeNull();
-    }
+    },
   );
 
   it('innerHTML of reply text element has no unescaped <script> tag', () => {
@@ -125,7 +130,9 @@ describe('security: XSS prevention in DOM (content.ts)', () => {
 
     injectReplyButton('thread_script', '<script>alert(1)</script>');
 
-    const textEl = document.querySelector('[data-reply-thread="thread_script"] .lrp-reply-text');
+    const textEl = document.querySelector(
+      '[data-reply-thread="thread_script"] .lrp-reply-text',
+    );
     expect(textEl).not.toBeNull();
 
     // When set via textContent, < becomes &lt; in innerHTML
@@ -141,7 +148,9 @@ describe('security: XSS prevention in DOM (content.ts)', () => {
     // Update with XSS payload — should overwrite textContent only
     injectReplyButton('thread_update', '<img src=x onerror="alert(1)">');
 
-    const textEl = document.querySelector('[data-reply-thread="thread_update"] .lrp-reply-text');
+    const textEl = document.querySelector(
+      '[data-reply-thread="thread_update"] .lrp-reply-text',
+    );
     expect(textEl!.textContent).toBe('<img src=x onerror="alert(1)">');
     expect(document.querySelector('img')).toBeNull();
   });
@@ -193,7 +202,9 @@ describe('security: Chrome storage overflow (background.ts)', () => {
     // handleWebhookSend calls enqueuePendingSend first (outside its try-catch),
     // so a QUOTA error propagates as a Promise rejection — the MV3 message handler
     // catches this via .catch() and sends { success: false }
-    await expect(handleWebhookSend(MOCK_MESSAGE)).rejects.toThrow('QUOTA_BYTES exceeded');
+    await expect(handleWebhookSend(MOCK_MESSAGE)).rejects.toThrow(
+      'QUOTA_BYTES exceeded',
+    );
   });
 
   it('processPendingSends prunes TTL-expired entries before retrying', async () => {
@@ -216,7 +227,7 @@ describe('security: Chrome storage overflow (background.ts)', () => {
 
     // Stale entry is filtered out; storage.set is called with the cleaned-up queue
     expect(localSet).toHaveBeenCalledWith(
-      expect.objectContaining({ pending_sends: [] })
+      expect.objectContaining({ pending_sends: [] }),
     );
   });
 
@@ -243,7 +254,7 @@ describe('security: Chrome storage overflow (background.ts)', () => {
     expect(mockFetch).not.toHaveBeenCalled();
     // Storage is updated with the entry removed
     expect(localSet).toHaveBeenCalledWith(
-      expect.objectContaining({ pending_sends: [] })
+      expect.objectContaining({ pending_sends: [] }),
     );
   });
 });
@@ -263,74 +274,112 @@ describe('security: malformed backend responses (background.ts)', () => {
 
   it('pollPendingReplies handles non-JSON response without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => { throw new SyntaxError('Unexpected token'); },
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError('Unexpected token');
+        },
+      }),
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
 
   it('pollPendingReplies handles missing replies key without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({}),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({}),
+      }),
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
 
   it('pollPendingReplies handles replies: null without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ replies: null }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ replies: null }),
+      }),
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
 
   it('pollPendingReplies handles reply items with missing thread_id without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        replies: [{ message_id: 'msg_1', drafted_reply: 'Hello', user_choice: 'lets_talk' }],
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          replies: [
+            {
+              message_id: 'msg_1',
+              drafted_reply: 'Hello',
+              user_choice: 'lets_talk',
+            },
+          ],
+        }),
       }),
-    }));
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
 
   it('pollPendingReplies handles HTTP 500 without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 500 }),
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
 
   it('pollPendingReplies handles network fetch rejection without crashing', async () => {
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+    );
 
     await expect(pollPendingReplies()).resolves.not.toThrow();
   });
@@ -343,13 +392,16 @@ describe('security: malformed backend responses (background.ts)', () => {
       }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+    );
 
     await handleWebhookSend(MOCK_MESSAGE);
 
     // Message is enqueued for later retry
     expect(localSet).toHaveBeenCalledWith(
-      expect.objectContaining({ pending_sends: expect.any(Array) })
+      expect.objectContaining({ pending_sends: expect.any(Array) }),
     );
   });
 });
@@ -383,10 +435,12 @@ describe('security: message deduplication (content.ts)', () => {
 
   it('prunes processedMessages from 1001 to 500 when threshold is exceeded', () => {
     // Build DOM with 1001 unique message groups, all with recruiter content
-    const groups = Array.from({ length: 1001 }, (_, i) =>
-      `<div class="msg-s-message-group" data-thread-id="prune_thread_${i}">
+    const groups = Array.from(
+      { length: 1001 },
+      (_, i) =>
+        `<div class="msg-s-message-group" data-thread-id="prune_thread_${i}">
         <div class="msg-s-event-listitem__body"><p>We have an opportunity for you</p></div>
-      </div>`
+      </div>`,
     ).join('');
     document.body.innerHTML = `<div id="msg-conversations-container">${groups}</div>`;
 
@@ -410,10 +464,12 @@ describe('security: message deduplication (content.ts)', () => {
 
   it('a thread that survived pruning is not re-detected', () => {
     // Build 1001 entries so pruning fires; last 500 survive (501–1000)
-    const groups = Array.from({ length: 1001 }, (_, i) =>
-      `<div class="msg-s-message-group" data-thread-id="keep_thread_${i}">
+    const groups = Array.from(
+      { length: 1001 },
+      (_, i) =>
+        `<div class="msg-s-message-group" data-thread-id="keep_thread_${i}">
         <div class="msg-s-event-listitem__body"><p>We have an opportunity for you</p></div>
-      </div>`
+      </div>`,
     ).join('');
     document.body.innerHTML = `<div id="msg-conversations-container">${groups}</div>`;
     detectNewMessages();
@@ -485,10 +541,14 @@ describe('security: HMAC request signing (background.ts)', () => {
   });
 
   it('handleWebhookSend includes X-Request-Signature header in sha256=... format', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal('fetch', mockFetch);
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
 
@@ -500,10 +560,14 @@ describe('security: HMAC request signing (background.ts)', () => {
   });
 
   it('handleWebhookSend signature matches body HMAC computed with the API key', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal('fetch', mockFetch);
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
 
@@ -511,7 +575,9 @@ describe('security: HMAC request signing (background.ts)', () => {
 
     const body = mockFetch.mock.calls[0][1].body as string;
     const expectedSig = `sha256=${await computeHmacSha256('test-key', body)}`;
-    expect(mockFetch.mock.calls[0][1].headers['X-Request-Signature']).toBe(expectedSig);
+    expect(mockFetch.mock.calls[0][1].headers['X-Request-Signature']).toBe(
+      expectedSig,
+    );
   });
 
   it('processPendingSends includes X-Request-Signature in retry fetch', async () => {
@@ -537,10 +603,14 @@ describe('security: HMAC request signing (background.ts)', () => {
   });
 
   it('pollPendingReplies does NOT include X-Request-Signature (GET, no body)', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ replies: [] }) });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ replies: [] }) });
     vi.stubGlobal('fetch', mockFetch);
     setupChrome({
-      localGet: vi.fn().mockResolvedValue({ settings: { webhookUrl: 'http://localhost:8000' } }),
+      localGet: vi.fn().mockResolvedValue({
+        settings: { webhookUrl: 'http://localhost:8000' },
+      }),
       sessionGet: vi.fn().mockResolvedValue({ apiKey: 'test-key' }),
     });
 

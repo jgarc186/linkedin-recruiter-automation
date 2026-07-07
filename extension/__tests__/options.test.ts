@@ -15,9 +15,11 @@ describe('options.ts', () => {
     sessionSet?: ReturnType<typeof vi.fn>;
   }) {
     const localGet = overrides?.localGet ?? vi.fn().mockResolvedValue({});
-    const localSet = overrides?.localSet ?? vi.fn().mockResolvedValue(undefined);
+    const localSet =
+      overrides?.localSet ?? vi.fn().mockResolvedValue(undefined);
     const sessionGet = overrides?.sessionGet ?? vi.fn().mockResolvedValue({});
-    const sessionSet = overrides?.sessionSet ?? vi.fn().mockResolvedValue(undefined);
+    const sessionSet =
+      overrides?.sessionSet ?? vi.fn().mockResolvedValue(undefined);
 
     (global as any).chrome = {
       storage: {
@@ -153,7 +155,9 @@ describe('options.ts', () => {
         localSet: vi.fn().mockRejectedValueOnce(new Error('Storage full')),
       });
 
-      await expect(saveSettings(DEFAULT_SETTINGS)).rejects.toThrow('Storage full');
+      await expect(saveSettings(DEFAULT_SETTINGS)).rejects.toThrow(
+        'Storage full',
+      );
     });
 
     it('should rollback local settings when session write fails', async () => {
@@ -163,7 +167,8 @@ describe('options.ts', () => {
       };
       const previousApiKey = 'old-key';
       const localSet = vi.fn().mockResolvedValue(undefined);
-      const sessionSet = vi.fn()
+      const sessionSet = vi
+        .fn()
         .mockRejectedValueOnce(new Error('Session write failed'))
         .mockResolvedValueOnce(undefined);
 
@@ -174,11 +179,13 @@ describe('options.ts', () => {
         sessionSet,
       });
 
-      await expect(saveSettings({
-        ...DEFAULT_SETTINGS,
-        webhookUrl: 'http://new:9000',
-        apiKey: 'new-key',
-      })).rejects.toThrow('Session write failed');
+      await expect(
+        saveSettings({
+          ...DEFAULT_SETTINGS,
+          webhookUrl: 'http://new:9000',
+          apiKey: 'new-key',
+        }),
+      ).rejects.toThrow('Session write failed');
 
       expect(localSet).toHaveBeenNthCalledWith(1, {
         settings: {
@@ -232,13 +239,27 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      expect((document.getElementById('webhook-url') as HTMLInputElement).value).toBe('http://myserver:5000');
-      expect((document.getElementById('api-key') as HTMLInputElement).value).toBe('secret-123');
-      expect((document.getElementById('min-seniority') as HTMLInputElement).value).toBe('staff');
-      expect((document.getElementById('preferred-tech') as HTMLInputElement).value).toBe('Go, Rust');
-      expect((document.getElementById('avoid-keywords') as HTMLInputElement).value).toBe('PHP, WordPress');
-      expect((document.getElementById('locations') as HTMLInputElement).value).toBe('Remote, Charlotte, NC');
-      expect((document.getElementById('min-compensation') as HTMLInputElement).value).toBe('250000');
+      expect(
+        (document.getElementById('webhook-url') as HTMLInputElement).value,
+      ).toBe('http://myserver:5000');
+      expect(
+        (document.getElementById('api-key') as HTMLInputElement).value,
+      ).toBe('secret-123');
+      expect(
+        (document.getElementById('min-seniority') as HTMLInputElement).value,
+      ).toBe('staff');
+      expect(
+        (document.getElementById('preferred-tech') as HTMLInputElement).value,
+      ).toBe('Go, Rust');
+      expect(
+        (document.getElementById('avoid-keywords') as HTMLInputElement).value,
+      ).toBe('PHP, WordPress');
+      expect(
+        (document.getElementById('locations') as HTMLInputElement).value,
+      ).toBe('Remote, Charlotte, NC');
+      expect(
+        (document.getElementById('min-compensation') as HTMLInputElement).value,
+      ).toBe('250000');
     });
 
     it('should save settings on form submit', async () => {
@@ -256,13 +277,20 @@ describe('options.ts', () => {
       await initOptions();
 
       // Fill in form values
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'https://new:3000';
-      (document.getElementById('api-key') as HTMLInputElement).value = 'new-key';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go, Rust';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'https://new:3000';
+      (document.getElementById('api-key') as HTMLInputElement).value =
+        'new-key';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go, Rust';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       // Submit form
       const form = document.getElementById('options-form') as HTMLFormElement;
@@ -290,19 +318,27 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://localhost:8000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'http://localhost:8000';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
-        expect(document.getElementById('save-status')!.textContent).toBe('Settings saved!');
+        expect(document.getElementById('save-status')!.textContent).toBe(
+          'Settings saved!',
+        );
       });
     });
 
@@ -317,13 +353,19 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://remote-server.com';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'http://remote-server.com';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
@@ -347,19 +389,27 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://localhost:8000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'http://localhost:8000';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
-        expect(document.getElementById('save-status')!.textContent).toBe('Settings saved!');
+        expect(document.getElementById('save-status')!.textContent).toBe(
+          'Settings saved!',
+        );
       });
     });
 
@@ -376,19 +426,27 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'http://[::1]:8000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'http://[::1]:8000';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
-        expect(document.getElementById('save-status')!.textContent).toBe('Settings saved!');
+        expect(document.getElementById('save-status')!.textContent).toBe(
+          'Settings saved!',
+        );
       });
       expect(localSet).toHaveBeenCalled();
     });
@@ -405,15 +463,17 @@ describe('options.ts', () => {
       await initOptions();
 
       // Use a completely malformed URL to exercise the catch branch in isValidWebhookUrl
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'not-a-url';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'not-a-url';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
         expect(document.getElementById('save-status')!.textContent).toBe(
-          'Invalid webhook URL. Must use http: or https:'
+          'Invalid webhook URL. Must use http: or https:',
         );
       });
       expect(localSet).not.toHaveBeenCalled();
@@ -431,15 +491,17 @@ describe('options.ts', () => {
       await initOptions();
 
       // ftp:// is a valid URL but not http: or https: — exercises lines 43-45
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'ftp://example.com';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'ftp://example.com';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
         expect(document.getElementById('save-status')!.textContent).toBe(
-          'Invalid webhook URL. Must use http: or https:'
+          'Invalid webhook URL. Must use http: or https:',
         );
       });
       expect(localSet).not.toHaveBeenCalled();
@@ -447,14 +509,18 @@ describe('options.ts', () => {
 
     it('should return early when form elements are missing from DOM', async () => {
       document.body.innerHTML = '<div id="save-status"></div>'; // missing all form inputs
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
       setupChromeStorageMocks({
         localGet: vi.fn().mockResolvedValueOnce({}),
       });
 
       await initOptions();
 
-      expect(consoleError).toHaveBeenCalledWith('Options form elements not found');
+      expect(consoleError).toHaveBeenCalledWith(
+        'Options form elements not found',
+      );
       consoleError.mockRestore();
     });
 
@@ -470,13 +536,16 @@ describe('options.ts', () => {
       await initOptions();
 
       (document.getElementById('webhook-url') as HTMLInputElement).value = '';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '-1';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '-1';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
 
       await vi.waitFor(() => {
-        expect(document.getElementById('save-status')!.textContent).toBe('Invalid compensation value.');
+        expect(document.getElementById('save-status')!.textContent).toBe(
+          'Invalid compensation value.',
+        );
       });
       expect(localSet).not.toHaveBeenCalled();
     });
@@ -494,13 +563,19 @@ describe('options.ts', () => {
 
       await initOptions();
 
-      (document.getElementById('webhook-url') as HTMLInputElement).value = 'https://secure-server.com';
+      (document.getElementById('webhook-url') as HTMLInputElement).value =
+        'https://secure-server.com';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
@@ -508,8 +583,10 @@ describe('options.ts', () => {
       await vi.waitFor(() => {
         expect(localSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            settings: expect.objectContaining({ webhookUrl: 'https://secure-server.com' }),
-          })
+            settings: expect.objectContaining({
+              webhookUrl: 'https://secure-server.com',
+            }),
+          }),
         );
       });
     });
@@ -529,11 +606,16 @@ describe('options.ts', () => {
 
       (document.getElementById('webhook-url') as HTMLInputElement).value = '';
       (document.getElementById('api-key') as HTMLInputElement).value = '';
-      (document.getElementById('min-seniority') as HTMLInputElement).value = 'senior';
-      (document.getElementById('preferred-tech') as HTMLInputElement).value = 'Go';
-      (document.getElementById('avoid-keywords') as HTMLInputElement).value = 'PHP';
-      (document.getElementById('locations') as HTMLInputElement).value = 'Remote';
-      (document.getElementById('min-compensation') as HTMLInputElement).value = '200000';
+      (document.getElementById('min-seniority') as HTMLInputElement).value =
+        'senior';
+      (document.getElementById('preferred-tech') as HTMLInputElement).value =
+        'Go';
+      (document.getElementById('avoid-keywords') as HTMLInputElement).value =
+        'PHP';
+      (document.getElementById('locations') as HTMLInputElement).value =
+        'Remote';
+      (document.getElementById('min-compensation') as HTMLInputElement).value =
+        '200000';
 
       const form = document.getElementById('options-form') as HTMLFormElement;
       form.dispatchEvent(new Event('submit'));
@@ -541,8 +623,10 @@ describe('options.ts', () => {
       await vi.waitFor(() => {
         expect(localSet).toHaveBeenCalledWith(
           expect.objectContaining({
-            settings: expect.objectContaining({ webhookUrl: DEFAULT_SETTINGS.webhookUrl }),
-          })
+            settings: expect.objectContaining({
+              webhookUrl: DEFAULT_SETTINGS.webhookUrl,
+            }),
+          }),
         );
       });
     });
