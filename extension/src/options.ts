@@ -1,6 +1,10 @@
 import type { UserCriteria } from '../../shared/types';
 import { DEFAULT_CRITERIA } from '../../shared/types';
-import { loadStorageConfig, saveStorageConfig, DEFAULT_WEBHOOK_URL } from './storageConfig';
+import {
+  loadStorageConfig,
+  saveStorageConfig,
+  DEFAULT_WEBHOOK_URL,
+} from './storageConfig';
 
 export type { UserCriteria };
 
@@ -34,7 +38,10 @@ export async function saveSettings(settings: ExtensionSettings): Promise<void> {
 }
 
 function parseCommaSeparated(value: string): string[] {
-  return value.split(',').map(s => s.trim()).filter(Boolean);
+  return value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function validateWebhookUrl(url: string): string | null {
@@ -43,7 +50,9 @@ function validateWebhookUrl(url: string): string | null {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return 'Invalid webhook URL. Must use http: or https:';
     }
-    const isLocalhost = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(parsed.hostname);
+    const isLocalhost = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(
+      parsed.hostname,
+    );
     if (parsed.protocol === 'http:' && !isLocalhost) {
       return 'Remote URLs require HTTPS to protect your API key from interception.';
     }
@@ -56,17 +65,38 @@ function validateWebhookUrl(url: string): string | null {
 export async function initOptions(): Promise<void> {
   const settings = await loadSettings();
 
-  const webhookUrlInput = document.getElementById('webhook-url') as HTMLInputElement | null;
-  const apiKeyInput = document.getElementById('api-key') as HTMLInputElement | null;
-  const minSeniorityInput = document.getElementById('min-seniority') as HTMLInputElement | null;
-  const preferredTechInput = document.getElementById('preferred-tech') as HTMLInputElement | null;
-  const avoidKeywordsInput = document.getElementById('avoid-keywords') as HTMLInputElement | null;
-  const locationsInput = document.getElementById('locations') as HTMLInputElement | null;
-  const minCompensationInput = document.getElementById('min-compensation') as HTMLInputElement | null;
+  const webhookUrlInput = document.getElementById(
+    'webhook-url',
+  ) as HTMLInputElement | null;
+  const apiKeyInput = document.getElementById(
+    'api-key',
+  ) as HTMLInputElement | null;
+  const minSeniorityInput = document.getElementById(
+    'min-seniority',
+  ) as HTMLInputElement | null;
+  const preferredTechInput = document.getElementById(
+    'preferred-tech',
+  ) as HTMLInputElement | null;
+  const avoidKeywordsInput = document.getElementById(
+    'avoid-keywords',
+  ) as HTMLInputElement | null;
+  const locationsInput = document.getElementById(
+    'locations',
+  ) as HTMLInputElement | null;
+  const minCompensationInput = document.getElementById(
+    'min-compensation',
+  ) as HTMLInputElement | null;
   const saveStatusEl = document.getElementById('save-status');
 
-  if (!webhookUrlInput || !apiKeyInput || !minSeniorityInput || !preferredTechInput ||
-      !avoidKeywordsInput || !locationsInput || !minCompensationInput) {
+  if (
+    !webhookUrlInput ||
+    !apiKeyInput ||
+    !minSeniorityInput ||
+    !preferredTechInput ||
+    !avoidKeywordsInput ||
+    !locationsInput ||
+    !minCompensationInput
+  ) {
     console.error('Options form elements not found');
     return;
   }
@@ -80,7 +110,8 @@ export async function initOptions(): Promise<void> {
   locationsInput.value = settings.criteria.locations.join(', ');
   minCompensationInput.value = String(settings.criteria.minCompensation);
   if (saveStatusEl && !settings.apiKey) {
-    saveStatusEl.textContent = 'API key is session-only and clears when the browser closes. Re-enter it after restart.';
+    saveStatusEl.textContent =
+      'API key is session-only and clears when the browser closes. Re-enter it after restart.';
   }
 
   // Handle form submit
@@ -99,7 +130,8 @@ export async function initOptions(): Promise<void> {
 
     const compensation = Number(minCompensationInput.value);
     if (isNaN(compensation) || compensation < 0) {
-      if (saveStatusEl) saveStatusEl.textContent = 'Invalid compensation value.';
+      if (saveStatusEl)
+        saveStatusEl.textContent = 'Invalid compensation value.';
       return;
     }
 

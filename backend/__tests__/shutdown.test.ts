@@ -28,7 +28,9 @@ vi.mock('grammy', () => ({
 
 vi.mock('../src/services/telegram.js', () => ({
   sendApprovalRequest: vi.fn().mockResolvedValue(undefined),
-  handleCallbackQuery: vi.fn().mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
+  handleCallbackQuery: vi
+    .fn()
+    .mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
@@ -41,7 +43,9 @@ describe('registerShutdownHandlers', () => {
   let onceSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => {}) as () => never);
+    exitSpy = vi
+      .spyOn(process, 'exit')
+      .mockImplementation((() => {}) as () => never);
     onceSpy = vi.spyOn(process, 'once');
   });
 
@@ -136,7 +140,9 @@ describe('database onClose hook', () => {
 
     const mockClose = vi.fn();
     const mockDb = {
-      prepare: vi.fn().mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
+      prepare: vi
+        .fn()
+        .mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
       exec: vi.fn(),
       close: mockClose,
       transaction: vi.fn().mockImplementation((fn: () => unknown) => {

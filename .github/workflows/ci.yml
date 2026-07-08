@@ -36,12 +36,12 @@ jobs:
       EXTENSION_ID: test-extension-id
       EXTENSION_API_KEY: ci-test-api-key
       TELEGRAM_BOT_TOKEN: 123456789:test-token
-      TELEGRAM_USER_ID: "12345"
+      TELEGRAM_USER_ID: '12345'
       TELEGRAM_WEBHOOK_SECRET: ci-test-secret
       GOOGLE_CLIENT_ID: test-client-id
       GOOGLE_CLIENT_SECRET: test-client-secret
       GOOGLE_REFRESH_TOKEN: test-refresh-token
-      DATABASE_PATH: ":memory:"
+      DATABASE_PATH: ':memory:'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

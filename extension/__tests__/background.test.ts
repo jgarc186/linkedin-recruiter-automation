@@ -22,9 +22,11 @@ describe('background.ts', () => {
     sessionSet?: ReturnType<typeof vi.fn>;
   }) {
     const localGet = overrides?.localGet ?? vi.fn().mockResolvedValue({});
-    const localSet = overrides?.localSet ?? vi.fn().mockResolvedValue(undefined);
+    const localSet =
+      overrides?.localSet ?? vi.fn().mockResolvedValue(undefined);
     const sessionGet = overrides?.sessionGet ?? vi.fn().mockResolvedValue({});
-    const sessionSet = overrides?.sessionSet ?? vi.fn().mockResolvedValue(undefined);
+    const sessionSet =
+      overrides?.sessionSet ?? vi.fn().mockResolvedValue(undefined);
 
     (global as any).chrome = {
       storage: {
@@ -167,9 +169,11 @@ describe('background.ts', () => {
         expect.stringContaining('/webhook/message'),
         expect.objectContaining({
           method: 'POST',
-          headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+          headers: expect.objectContaining({
+            'Content-Type': 'application/json',
+          }),
           body: expect.any(String),
-        })
+        }),
       );
 
       const requestBody = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -190,7 +194,7 @@ describe('background.ts', () => {
           headers: expect.objectContaining({
             'X-API-Key': 'test-key',
           }),
-        })
+        }),
       );
     });
 
@@ -226,7 +230,7 @@ describe('background.ts', () => {
       expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith(
         expect.objectContaining({
           pending_sends: expect.any(Array),
-        })
+        }),
       );
     });
 
@@ -279,7 +283,9 @@ describe('background.ts', () => {
         setTitle: vi.fn(),
       };
       (global as any).chrome.action = mockAction;
-      (global as any).chrome.storage.session.get = vi.fn().mockResolvedValue({ apiKey: '' });
+      (global as any).chrome.storage.session.get = vi
+        .fn()
+        .mockResolvedValue({ apiKey: '' });
 
       await handleWebhookSend(mockMessage);
 
@@ -293,7 +299,13 @@ describe('background.ts', () => {
       const pendingSends = [
         {
           id: 'send_1',
-          data: { message_id: 'msg_1', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_1',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 1,
           nextRetryAt: 0,
@@ -303,9 +315,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -331,7 +346,13 @@ describe('background.ts', () => {
       const pendingSends = [
         {
           id: 'send_1',
-          data: { message_id: 'msg_1', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_1',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 0,
           nextRetryAt: 0,
@@ -341,9 +362,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -368,16 +392,22 @@ describe('background.ts', () => {
               attempts: 1,
             }),
           ]),
-        })
+        }),
       );
     });
 
     it('should prune stale sends older than TTL', async () => {
-      const staleTime = Date.now() - (25 * 60 * 60 * 1000); // older than 24h TTL
+      const staleTime = Date.now() - 25 * 60 * 60 * 1000; // older than 24h TTL
       const pendingSends = [
         {
           id: 'stale_send',
-          data: { message_id: 'msg_1', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_1',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: staleTime,
           attempts: 5,
           nextRetryAt: 0,
@@ -424,11 +454,19 @@ describe('background.ts', () => {
     });
 
     it('should drop entries that have reached MAX_RETRY_ATTEMPTS and log an error', async () => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
       const pendingSends = [
         {
           id: 'send_exhausted',
-          data: { message_id: 'msg_exhausted', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_exhausted',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 5,
           nextRetryAt: 0,
@@ -438,9 +476,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -453,15 +494,25 @@ describe('background.ts', () => {
       await processPendingSends();
 
       expect(mockFetch).not.toHaveBeenCalled();
-      expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('msg_exhausted'));
-      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({ pending_sends: [] });
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining('msg_exhausted'),
+      );
+      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({
+        pending_sends: [],
+      });
     });
 
     it('should skip entries whose nextRetryAt is in the future without fetching', async () => {
       const pendingSends = [
         {
           id: 'send_backoff',
-          data: { message_id: 'msg_backoff', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_backoff',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 2,
           nextRetryAt: Date.now() + 4 * 60 * 1000, // 4 minutes from now
@@ -471,9 +522,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -500,14 +554,26 @@ describe('background.ts', () => {
       const pendingSends = [
         {
           id: 'send_1',
-          data: { message_id: 'msg_1', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_1',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: now - 1000,
           attempts: 0,
           nextRetryAt: 0,
         },
         {
           id: 'send_2',
-          data: { message_id: 'msg_2', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_2',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: now - 1000,
           attempts: 2,
           nextRetryAt: 0,
@@ -517,9 +583,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -533,7 +602,8 @@ describe('background.ts', () => {
 
       await processPendingSends();
 
-      const savedQueue: any[] = (global as any).chrome.storage.local.set.mock.calls[0][0].pending_sends;
+      const savedQueue: any[] = (global as any).chrome.storage.local.set.mock
+        .calls[0][0].pending_sends;
 
       const entry1 = savedQueue.find((e: any) => e.id === 'send_1');
       const entry2 = savedQueue.find((e: any) => e.id === 'send_2');
@@ -548,14 +618,22 @@ describe('background.ts', () => {
     });
 
     it('should retry entry at exactly MAX_RETRY_ATTEMPTS - 1 and then drop it on the next cycle', async () => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
       const now = Date.now();
       vi.setSystemTime(now);
 
       const pendingSends = [
         {
           id: 'send_boundary',
-          data: { message_id: 'msg_boundary', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_boundary',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: now - 1000,
           attempts: 4,
           nextRetryAt: 0,
@@ -565,9 +643,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -583,7 +664,8 @@ describe('background.ts', () => {
       await processPendingSends();
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      const queueAfterFirst: any[] = (global as any).chrome.storage.local.set.mock.calls[0][0].pending_sends;
+      const queueAfterFirst: any[] = (global as any).chrome.storage.local.set
+        .mock.calls[0][0].pending_sends;
       const entryAfterFirst = queueAfterFirst[0];
       expect(entryAfterFirst.attempts).toBe(5);
 
@@ -592,9 +674,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: queueAfterFirst })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -607,15 +692,25 @@ describe('background.ts', () => {
       await processPendingSends();
 
       expect(mockFetch).not.toHaveBeenCalled();
-      expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('msg_boundary'));
-      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({ pending_sends: [] });
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining('msg_boundary'),
+      );
+      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({
+        pending_sends: [],
+      });
     });
 
     it('should treat entry with undefined nextRetryAt as immediately retryable', async () => {
       const pendingSends = [
         {
           id: 'send_undef',
-          data: { message_id: 'msg_u', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_u',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 0,
           nextRetryAt: undefined,
@@ -625,9 +720,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -642,15 +740,29 @@ describe('background.ts', () => {
       await processPendingSends();
 
       expect(mockFetch).toHaveBeenCalled();
-      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({ pending_sends: [] });
+      expect((global as any).chrome.storage.local.set).toHaveBeenCalledWith({
+        pending_sends: [],
+      });
     });
 
     it('should include criteria in payload when settings have criteria', async () => {
-      const criteria = { minSeniority: 'senior', preferredTechStack: ['Go'], avoidKeywords: [], locations: ['Remote'], minCompensation: 100000 };
+      const criteria = {
+        minSeniority: 'senior',
+        preferredTechStack: ['Go'],
+        avoidKeywords: [],
+        locations: ['Remote'],
+        minCompensation: 100000,
+      };
       const pendingSends = [
         {
           id: 'send_crit',
-          data: { message_id: 'msg_c', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_c',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 0,
           nextRetryAt: 0,
@@ -660,9 +772,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000', criteria } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000', criteria },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -684,7 +799,13 @@ describe('background.ts', () => {
       const pendingSends = [
         {
           id: 'send_non_ok',
-          data: { message_id: 'msg_nok', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' },
+          data: {
+            message_id: 'msg_nok',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
           enqueuedAt: Date.now() - 1000,
           attempts: 0,
           nextRetryAt: 0,
@@ -694,9 +815,12 @@ describe('background.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn()
+            get: vi
+              .fn()
               .mockResolvedValueOnce({ pending_sends: pendingSends })
-              .mockResolvedValueOnce({ settings: { webhookUrl: 'http://localhost:8000' } }),
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              }),
             set: vi.fn().mockResolvedValue(undefined),
           },
           session: {
@@ -710,7 +834,8 @@ describe('background.ts', () => {
 
       await processPendingSends();
 
-      const savedQueue = (global as any).chrome.storage.local.set.mock.calls[0][0].pending_sends;
+      const savedQueue = (global as any).chrome.storage.local.set.mock
+        .calls[0][0].pending_sends;
       expect(savedQueue).toHaveLength(1);
       expect(savedQueue[0].attempts).toBe(1);
     });
@@ -726,7 +851,10 @@ describe('background.ts', () => {
       };
 
       const mockStorage = { set: vi.fn().mockResolvedValue(undefined) };
-      const mockTabs = { query: vi.fn().mockResolvedValue([]), sendMessage: vi.fn() };
+      const mockTabs = {
+        query: vi.fn().mockResolvedValue([]),
+        sendMessage: vi.fn(),
+      };
       (global as any).chrome = {
         storage: { local: mockStorage },
         tabs: mockTabs,
@@ -737,7 +865,7 @@ describe('background.ts', () => {
       expect(mockStorage.set).toHaveBeenCalledWith(
         expect.objectContaining({
           [`reply_thread_456`]: expect.any(Object),
-        })
+        }),
       );
     });
 
@@ -764,7 +892,7 @@ describe('background.ts', () => {
         expect.objectContaining({
           type: 'NEW_REPLY_AVAILABLE',
           threadId: 'thread_456',
-        })
+        }),
       );
     });
 
@@ -801,9 +929,10 @@ describe('background.ts', () => {
 
       maintainConnection();
 
-      expect(mockAlarms.create).toHaveBeenCalledWith('keepAlive', { periodInMinutes: 1 });
+      expect(mockAlarms.create).toHaveBeenCalledWith('keepAlive', {
+        periodInMinutes: 1,
+      });
     });
-
 
     it('should handle NEW_MESSAGE_DETECTED and call sendResponse on success', async () => {
       (global as any).chrome = {
@@ -825,9 +954,18 @@ describe('background.ts', () => {
 
       const sendResponse = vi.fn();
       const result = __testOnMessageHandler(
-        { type: 'NEW_MESSAGE_DETECTED', data: { message_id: 'msg_1', thread_id: 't_1', sender: { name: 'A', title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' } },
+        {
+          type: 'NEW_MESSAGE_DETECTED',
+          data: {
+            message_id: 'msg_1',
+            thread_id: 't_1',
+            sender: { name: 'A', title: 'B', company: 'C' },
+            content: 'test',
+            timestamp: '2026-01-01',
+          },
+        },
         {},
-        sendResponse
+        sendResponse,
       );
 
       expect(result).toBe(true);
@@ -840,7 +978,11 @@ describe('background.ts', () => {
 
     it('should return false for unknown message types', () => {
       const sendResponse = vi.fn();
-      const result = __testOnMessageHandler({ type: 'UNKNOWN' }, {}, sendResponse);
+      const result = __testOnMessageHandler(
+        { type: 'UNKNOWN' },
+        {},
+        sendResponse,
+      );
 
       expect(result).toBe(false);
     });
@@ -849,7 +991,10 @@ describe('background.ts', () => {
   describe('pollPendingReplies', () => {
     it('should fetch pending replies and call handleWebhookResponse for each', async () => {
       const mockStorage = { set: vi.fn().mockResolvedValue(undefined) };
-      const mockTabs = { query: vi.fn().mockResolvedValue([]), sendMessage: vi.fn() };
+      const mockTabs = {
+        query: vi.fn().mockResolvedValue([]),
+        sendMessage: vi.fn(),
+      };
       (global as any).chrome = {
         storage: {
           local: {
@@ -870,8 +1015,18 @@ describe('background.ts', () => {
         ok: true,
         json: async () => ({
           replies: [
-            { message_id: 'msg_1', thread_id: 't_1', user_choice: 'lets_talk', drafted_reply: 'Hello' },
-            { message_id: 'msg_2', thread_id: 't_2', user_choice: 'not_interested', drafted_reply: 'No thanks' },
+            {
+              message_id: 'msg_1',
+              thread_id: 't_1',
+              user_choice: 'lets_talk',
+              drafted_reply: 'Hello',
+            },
+            {
+              message_id: 'msg_2',
+              thread_id: 't_2',
+              user_choice: 'not_interested',
+              drafted_reply: 'No thanks',
+            },
           ],
         }),
       });
@@ -882,7 +1037,7 @@ describe('background.ts', () => {
         'http://localhost:8000/webhook/pending-replies',
         expect.objectContaining({
           headers: expect.objectContaining({ 'X-API-Key': 'test-key' }),
-        })
+        }),
       );
       // handleWebhookResponse should be called for each reply (stores in chrome.storage)
       expect(mockStorage.set).toHaveBeenCalledTimes(2);
@@ -949,7 +1104,9 @@ describe('background.ts', () => {
 
       // processPendingSends should have been called (and thus storage.local.get)
       await vi.waitFor(() => {
-        expect((global as any).chrome.storage.local.get).toHaveBeenCalledWith('pending_sends');
+        expect((global as any).chrome.storage.local.get).toHaveBeenCalledWith(
+          'pending_sends',
+        );
       });
     });
 
@@ -965,7 +1122,9 @@ describe('background.ts', () => {
 
       maintainConnection();
 
-      expect(mockAlarms.create).toHaveBeenCalledWith('pollReplies', { periodInMinutes: 0.5 });
+      expect(mockAlarms.create).toHaveBeenCalledWith('pollReplies', {
+        periodInMinutes: 0.5,
+      });
     });
 
     it('should call pollPendingReplies on pollReplies alarm', async () => {
@@ -1001,7 +1160,8 @@ describe('background.ts', () => {
 
       const mockTabs = {
         query: vi.fn().mockResolvedValueOnce([{ id: 1 }, { id: 2 }]),
-        sendMessage: vi.fn()
+        sendMessage: vi
+          .fn()
           .mockRejectedValueOnce(new Error('Content script not loaded'))
           .mockResolvedValueOnce(undefined),
       };

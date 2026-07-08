@@ -12,13 +12,26 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint .",
-    "typecheck": "tsc -p shared/tsconfig.json && tsc -p backend/tsconfig.check.json && tsc -p extension/tsconfig.check.json"
+    "typecheck": "tsc -p shared/tsconfig.json && tsc -p backend/tsconfig.check.json && tsc -p extension/tsconfig.check.json",
+    "prepare": "husky"
   },
   "devDependencies": {
     "eslint": "^9.0.0",
     "eslint-config-prettier": "^9.0.0",
     "globals": "^15.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.9.4",
     "turbo": "^2.0.0",
     "typescript-eslint": "^8.0.0"
+  },
+  "lint-staged": {
+    "*.{js,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   }
 }

@@ -11,7 +11,11 @@ import {
   savePendingReply,
   getPendingReplies,
 } from '../src/db/database.js';
-import type { WebhookMessagePayload, AnalysisResult, WebhookReplyPayload } from '../../../shared/types.js';
+import type {
+  WebhookMessagePayload,
+  AnalysisResult,
+  WebhookReplyPayload,
+} from '../../../shared/types.js';
 
 describe('database concurrency', () => {
   let db: Database.Database;
@@ -118,7 +122,10 @@ describe('database concurrency', () => {
     saveMessage(db, msg('msg_consistent'), { ...analysis, confidence: 0.75 });
     // All subsequent saves are ignored; the stored data must remain unchanged
     for (let i = 0; i < 20; i++) {
-      saveMessage(db, msg('msg_consistent'), { ...analysis, confidence: 0.1 + i });
+      saveMessage(db, msg('msg_consistent'), {
+        ...analysis,
+        confidence: 0.1 + i,
+      });
     }
 
     const stored = getMessage(db, 'msg_consistent');

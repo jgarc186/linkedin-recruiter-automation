@@ -39,11 +39,13 @@ vi.mock('../src/services/telegram.js', () => ({
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
-  generateTimeSlots: vi.fn().mockReturnValue([
-    '2026-03-30T14:00:00.000Z',
-    '2026-03-30T18:00:00.000Z',
-    '2026-03-30T20:00:00.000Z',
-  ]),
+  generateTimeSlots: vi
+    .fn()
+    .mockReturnValue([
+      '2026-03-30T14:00:00.000Z',
+      '2026-03-30T18:00:00.000Z',
+      '2026-03-30T20:00:00.000Z',
+    ]),
   scheduleMeeting: vi.fn().mockResolvedValue({ id: 'event_sec_1' }),
 }));
 
@@ -110,7 +112,9 @@ describe('security: SQL injection', () => {
     'stores injection payload as literal message_id without executing SQL: %s',
     async (injection) => {
       // Store a message whose ID is the injection string
-      const postRes = await app.inject(authPost('/webhook/message', { ...BASE_MSG, message_id: injection }));
+      const postRes = await app.inject(
+        authPost('/webhook/message', { ...BASE_MSG, message_id: injection }),
+      );
       expect(postRes.statusCode).toBe(200);
 
       // The callback mock returns the same injection string as message_id;
@@ -138,12 +142,19 @@ describe('security: SQL injection', () => {
       // not a fallback derived from the injection string
       const body = JSON.parse(cbRes.payload);
       expect(body.thread_id).toBe(BASE_MSG.thread_id);
-    }
+    },
   );
 
   it('stores SQL injection in content field as literal text', async () => {
-    const injection = "'; DROP TABLE messages; SELECT * FROM messages WHERE '1'='1";
-    const res = await app.inject(authPost('/webhook/message', { ...BASE_MSG, message_id: 'msg_content_sql', content: injection }));
+    const injection =
+      "'; DROP TABLE messages; SELECT * FROM messages WHERE '1'='1";
+    const res = await app.inject(
+      authPost('/webhook/message', {
+        ...BASE_MSG,
+        message_id: 'msg_content_sql',
+        content: injection,
+      }),
+    );
     expect(res.statusCode).toBe(200);
 
     // DB still operates correctly after the injection attempt
@@ -156,20 +167,23 @@ describe('security: SQL injection', () => {
   });
 
   it('stores SQL injection in sender fields without crashing', async () => {
-    const res = await app.inject(authPost('/webhook/message', {
-      ...BASE_MSG,
-      message_id: 'msg_sender_sql',
-      sender: {
-        name: "Robert'; DROP TABLE messages;--",
-        title: "'; UPDATE messages SET status='pending';--",
-        company: '1 OR 1=1',
-      },
-    }));
+    const res = await app.inject(
+      authPost('/webhook/message', {
+        ...BASE_MSG,
+        message_id: 'msg_sender_sql',
+        sender: {
+          name: "Robert'; DROP TABLE messages;--",
+          title: "'; UPDATE messages SET status='pending';--",
+          company: '1 OR 1=1',
+        },
+      }),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('handles SQL injection through updateMessageStatus without corrupting DB', async () => {
-    const injection = "'; UPDATE messages SET status='not_interested' WHERE '1'='1";
+    const injection =
+      "'; UPDATE messages SET status='not_interested' WHERE '1'='1";
     vi.mocked(handleCallbackQuery).mockResolvedValueOnce({
       message_id: injection,
       action: 'not_interested',
@@ -225,38 +239,54 @@ describe('security: XSS injection', () => {
   it.each(XSS_PAYLOADS)(
     'accepts XSS payload in content as plain text (stored, not rendered): %s',
     async (xss) => {
-      const res = await app.inject(authPost('/webhook/message', { ...BASE_MSG, message_id: `msg_xss_${Math.random()}`, content: xss }));
+      const res = await app.inject(
+        authPost('/webhook/message', {
+          ...BASE_MSG,
+          message_id: `msg_xss_${Math.random()}`,
+          content: xss,
+        }),
+      );
       // Backend is a data store; XSS content is text, not executable here
       expect(res.statusCode).toBe(200);
       expect(JSON.parse(res.payload).success).toBe(true);
-    }
+    },
   );
 
   it('accepts XSS in sender fields without crashing', async () => {
-    const res = await app.inject(authPost('/webhook/message', {
-      ...BASE_MSG,
-      message_id: 'msg_xss_sender',
-      sender: {
-        name: '<script>alert(1)</script>',
-        title: '<img onerror="alert(1)" src=x>',
-        company: '<svg/onload=alert(1)>',
-      },
-    }));
+    const res = await app.inject(
+      authPost('/webhook/message', {
+        ...BASE_MSG,
+        message_id: 'msg_xss_sender',
+        sender: {
+          name: '<script>alert(1)</script>',
+          title: '<img onerror="alert(1)" src=x>',
+          company: '<svg/onload=alert(1)>',
+        },
+      }),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('accepts XSS in drafted_reply and stores it as plain text', async () => {
-    const res = await app.inject(authPost('/webhook/reply', {
-      message_id: 'msg_xss_reply',
-      thread_id: 'thread_xss',
-      user_choice: 'not_interested',
-      drafted_reply: '<script>alert(document.cookie)</script>',
-    }));
+    const res = await app.inject(
+      authPost('/webhook/reply', {
+        message_id: 'msg_xss_reply',
+        thread_id: 'thread_xss',
+        user_choice: 'not_interested',
+        drafted_reply: '<script>alert(document.cookie)</script>',
+      }),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('handles null byte in content without crashing', async () => {
-    const res = await app.inject(authPost('/webhook/message', { ...BASE_MSG, message_id: 'msg_null_byte', content: 'hello world' }));
+    const res = await app.inject(
+      authPost('/webhook/message', {
+        ...BASE_MSG,
+        message_id: 'msg_null_byte',
+        content: 'hello world',
+      }),
+    );
     // Schema may accept or reject null bytes — either way, no unhandled crash
     expect([200, 400]).toContain(res.statusCode);
   });
@@ -325,7 +355,7 @@ describe('security: malformed Telegram callbacks', () => {
 
   it('returns 500 when handleCallbackQuery throws on non-JSON data (no unhandled rejection)', async () => {
     vi.mocked(handleCallbackQuery).mockRejectedValueOnce(
-      new Error('Invalid callback data format')
+      new Error('Invalid callback data format'),
     );
     const res = await app.inject({
       method: 'POST',
@@ -440,105 +470,238 @@ describe('security: oversized payloads and field boundary enforcement', () => {
   }
 
   it('accepts message_id at max length (128 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'a'.repeat(128) })));
+    const res = await app.inject(
+      authPost('/webhook/message', validMsg({ message_id: 'a'.repeat(128) })),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects message_id one char over max (129 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'a'.repeat(129) })));
+    const res = await app.inject(
+      authPost('/webhook/message', validMsg({ message_id: 'a'.repeat(129) })),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts content at max length (10 000 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_c_max', content: 'x'.repeat(10000) })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({ message_id: 'msg_c_max', content: 'x'.repeat(10000) }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects content one char over max (10 001 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_c_over', content: 'x'.repeat(10001) })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({ message_id: 'msg_c_over', content: 'x'.repeat(10001) }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts sender.name at max length (100 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_n_max', sender: { name: 'a'.repeat(100), title: 'T', company: 'C' } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_n_max',
+          sender: { name: 'a'.repeat(100), title: 'T', company: 'C' },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects sender.name one char over max (101 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_n_over', sender: { name: 'a'.repeat(101), title: 'T', company: 'C' } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_n_over',
+          sender: { name: 'a'.repeat(101), title: 'T', company: 'C' },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts sender.title at max length (200 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_t_max', sender: { name: 'A', title: 'a'.repeat(200), company: 'C' } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_t_max',
+          sender: { name: 'A', title: 'a'.repeat(200), company: 'C' },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects sender.title one char over max (201 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_t_over', sender: { name: 'A', title: 'a'.repeat(201), company: 'C' } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_t_over',
+          sender: { name: 'A', title: 'a'.repeat(201), company: 'C' },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts sender.company at max length (200 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_co_max', sender: { name: 'A', title: 'T', company: 'a'.repeat(200) } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_co_max',
+          sender: { name: 'A', title: 'T', company: 'a'.repeat(200) },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects sender.company one char over max (201 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({ message_id: 'msg_co_over', sender: { name: 'A', title: 'T', company: 'a'.repeat(201) } })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_co_over',
+          sender: { name: 'A', title: 'T', company: 'a'.repeat(201) },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts preferredTechStack with exactly 50 items', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_stack_50',
-        criteria: { minSeniority: 'senior', preferredTechStack: Array(50).fill('Go'), avoidKeywords: [], locations: [], minCompensation: 0 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_stack_50',
+          criteria: {
+            minSeniority: 'senior',
+            preferredTechStack: Array(50).fill('Go'),
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: 0,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects preferredTechStack with 51 items', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_stack_51',
-        criteria: { minSeniority: 'senior', preferredTechStack: Array(51).fill('Go'), avoidKeywords: [], locations: [], minCompensation: 0 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_stack_51',
+          criteria: {
+            minSeniority: 'senior',
+            preferredTechStack: Array(51).fill('Go'),
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: 0,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('accepts tech stack items at max item length (100 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_item_100',
-        criteria: { minSeniority: 'mid', preferredTechStack: ['a'.repeat(100)], avoidKeywords: [], locations: [], minCompensation: 0 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_item_100',
+          criteria: {
+            minSeniority: 'mid',
+            preferredTechStack: ['a'.repeat(100)],
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: 0,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('rejects tech stack items over max item length (101 chars)', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_item_101',
-        criteria: { minSeniority: 'mid', preferredTechStack: ['a'.repeat(101)], avoidKeywords: [], locations: [], minCompensation: 0 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_item_101',
+          criteria: {
+            minSeniority: 'mid',
+            preferredTechStack: ['a'.repeat(101)],
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: 0,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('rejects drafted_reply over max length (10 001 chars) via /webhook/reply', async () => {
-    const res = await app.inject(authPost('/webhook/reply', { message_id: 'msg_reply_over', drafted_reply: 'x'.repeat(10001) }));
+    const res = await app.inject(
+      authPost('/webhook/reply', {
+        message_id: 'msg_reply_over',
+        drafted_reply: 'x'.repeat(10001),
+      }),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('rejects invalid minSeniority enum value', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_enum',
-        criteria: { minSeniority: 'intern', preferredTechStack: [], avoidKeywords: [], locations: [], minCompensation: 0 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_enum',
+          criteria: {
+            minSeniority: 'intern',
+            preferredTechStack: [],
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: 0,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 
   it('rejects negative minCompensation', async () => {
-    const res = await app.inject(authPost('/webhook/message', validMsg({
-        message_id: 'msg_comp_neg',
-        criteria: { minSeniority: 'mid', preferredTechStack: [], avoidKeywords: [], locations: [], minCompensation: -1 },
-      })));
+    const res = await app.inject(
+      authPost(
+        '/webhook/message',
+        validMsg({
+          message_id: 'msg_comp_neg',
+          criteria: {
+            minSeniority: 'mid',
+            preferredTechStack: [],
+            avoidKeywords: [],
+            locations: [],
+            minCompensation: -1,
+          },
+        }),
+      ),
+    );
     expect(res.statusCode).toBe(400);
   });
 });
@@ -559,14 +722,17 @@ describe('security: auth timing safety', () => {
   });
 
   it('returns 200 with correct API key', async () => {
-    const res = await app.inject(authPost('/webhook/message', { ...BASE_MSG, message_id: 'msg_auth_ok' }));
+    const res = await app.inject(
+      authPost('/webhook/message', { ...BASE_MSG, message_id: 'msg_auth_ok' }),
+    );
     expect(res.statusCode).toBe(200);
   });
 
   it('returns 401 with wrong API key of same length', async () => {
     // 'test-api-key' is 12 chars; 'xxxx-api-key' is also 12 chars
     const res = await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_wrong_key' },
       headers: { 'X-API-Key': 'xxxx-api-key' },
     });
@@ -575,7 +741,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 401 with key shorter than configured', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_short_key' },
       headers: { 'X-API-Key': 'short' },
     });
@@ -584,7 +751,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 401 with key longer than configured', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_long_key' },
       headers: { 'X-API-Key': 'test-api-key-but-much-longer-than-expected' },
     });
@@ -593,7 +761,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 401 with empty API key', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_empty_key' },
       headers: { 'X-API-Key': '' },
     });
@@ -602,7 +771,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 401 with missing X-API-Key header', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_no_key' },
     });
     expect(res.statusCode).toBe(401);
@@ -613,7 +783,8 @@ describe('security: auth timing safety', () => {
     // for length-mismatched keys so that comparison time is constant regardless of key length
     const spy = vi.spyOn(crypto, 'timingSafeEqual');
     await app.inject({
-      method: 'POST', url: '/webhook/message',
+      method: 'POST',
+      url: '/webhook/message',
       payload: { ...BASE_MSG, message_id: 'msg_oracle' },
       headers: { 'X-API-Key': 'short' },
     });
@@ -623,7 +794,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 200 for Telegram callback with correct secret (no API key required)', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/telegram/callback',
+      method: 'POST',
+      url: '/webhook/telegram/callback',
       payload: {
         callback_query: {
           id: 'cb_sec',
@@ -638,7 +810,8 @@ describe('security: auth timing safety', () => {
 
   it('returns 401 for Telegram callback with wrong secret', async () => {
     const res = await app.inject({
-      method: 'POST', url: '/webhook/telegram/callback',
+      method: 'POST',
+      url: '/webhook/telegram/callback',
       payload: {
         callback_query: {
           id: 'cb_wrong',
@@ -676,7 +849,11 @@ describe('security: HMAC request signature', () => {
       method: 'POST',
       url: '/webhook/message',
       payload,
-      headers: { ...AUTH, 'content-type': 'application/json', 'X-Request-Signature': makeSignature(payload) },
+      headers: {
+        ...AUTH,
+        'content-type': 'application/json',
+        'X-Request-Signature': makeSignature(payload),
+      },
     });
     expect(res.statusCode).toBe(200);
   });
@@ -693,36 +870,63 @@ describe('security: HMAC request signature', () => {
   });
 
   it('rejects POST with wrong signature (same length)', async () => {
-    const payload = JSON.stringify({ ...BASE_MSG, message_id: 'msg_hmac_wrong' });
-    const wrongSig = makeSignature(payload).replace(/[0-9a-f]/, c => c === 'a' ? 'b' : 'a');
+    const payload = JSON.stringify({
+      ...BASE_MSG,
+      message_id: 'msg_hmac_wrong',
+    });
+    const wrongSig = makeSignature(payload).replace(/[0-9a-f]/, (c) =>
+      c === 'a' ? 'b' : 'a',
+    );
     const res = await app.inject({
       method: 'POST',
       url: '/webhook/message',
       payload,
-      headers: { ...AUTH, 'content-type': 'application/json', 'X-Request-Signature': wrongSig },
+      headers: {
+        ...AUTH,
+        'content-type': 'application/json',
+        'X-Request-Signature': wrongSig,
+      },
     });
     expect(res.statusCode).toBe(401);
   });
 
   it('rejects POST with signature computed over tampered body', async () => {
-    const original = JSON.stringify({ ...BASE_MSG, message_id: 'msg_hmac_tamper' });
-    const tampered = JSON.stringify({ ...BASE_MSG, message_id: 'msg_hmac_tamper', content: 'EVIL' });
+    const original = JSON.stringify({
+      ...BASE_MSG,
+      message_id: 'msg_hmac_tamper',
+    });
+    const tampered = JSON.stringify({
+      ...BASE_MSG,
+      message_id: 'msg_hmac_tamper',
+      content: 'EVIL',
+    });
     const res = await app.inject({
       method: 'POST',
       url: '/webhook/message',
       payload: tampered,
-      headers: { ...AUTH, 'content-type': 'application/json', 'X-Request-Signature': makeSignature(original) },
+      headers: {
+        ...AUTH,
+        'content-type': 'application/json',
+        'X-Request-Signature': makeSignature(original),
+      },
     });
     expect(res.statusCode).toBe(401);
   });
 
   it('rejects POST with signature using wrong secret', async () => {
-    const payload = JSON.stringify({ ...BASE_MSG, message_id: 'msg_hmac_secret' });
+    const payload = JSON.stringify({
+      ...BASE_MSG,
+      message_id: 'msg_hmac_secret',
+    });
     const res = await app.inject({
       method: 'POST',
       url: '/webhook/message',
       payload,
-      headers: { ...AUTH, 'content-type': 'application/json', 'X-Request-Signature': makeSignature(payload, 'wrong-secret') },
+      headers: {
+        ...AUTH,
+        'content-type': 'application/json',
+        'X-Request-Signature': makeSignature(payload, 'wrong-secret'),
+      },
     });
     expect(res.statusCode).toBe(401);
   });
@@ -738,12 +942,19 @@ describe('security: HMAC request signature', () => {
 
   it('uses timingSafeEqual when comparing HMAC signatures', async () => {
     const spy = vi.spyOn(crypto, 'timingSafeEqual');
-    const payload = JSON.stringify({ ...BASE_MSG, message_id: 'msg_hmac_timing' });
+    const payload = JSON.stringify({
+      ...BASE_MSG,
+      message_id: 'msg_hmac_timing',
+    });
     await app.inject({
       method: 'POST',
       url: '/webhook/message',
       payload,
-      headers: { ...AUTH, 'content-type': 'application/json', 'X-Request-Signature': makeSignature(payload) },
+      headers: {
+        ...AUTH,
+        'content-type': 'application/json',
+        'X-Request-Signature': makeSignature(payload),
+      },
     });
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();

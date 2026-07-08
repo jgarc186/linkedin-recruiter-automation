@@ -32,7 +32,11 @@ vi.mock('google-auth-library', () => ({
   })),
 }));
 
-import { scheduleMeeting, createEvent, generateTimeSlots } from '../src/services/calendar.js';
+import {
+  scheduleMeeting,
+  createEvent,
+  generateTimeSlots,
+} from '../src/services/calendar.js';
 import { config } from '../src/config.js';
 
 describe('calendar.ts', () => {
@@ -68,12 +72,14 @@ describe('calendar.ts', () => {
 
     it('should generate slots at 10am, 2pm, 4pm Eastern Time', () => {
       const slots = generateTimeSlots();
-      const etHours = slots.map(slot => {
-        return parseInt(new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/New_York',
-          hour: 'numeric',
-          hour12: false,
-        }).format(new Date(slot)));
+      const etHours = slots.map((slot) => {
+        return parseInt(
+          new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/New_York',
+            hour: 'numeric',
+            hour12: false,
+          }).format(new Date(slot)),
+        );
       });
       expect(etHours).toEqual([10, 14, 16]);
     });
@@ -83,7 +89,7 @@ describe('calendar.ts', () => {
       vi.setSystemTime(new Date('2026-03-27T12:00:00Z'));
 
       const slots = generateTimeSlots();
-      slots.forEach(slot => {
+      slots.forEach((slot) => {
         const day = new Date(slot).getUTCDay();
         expect(day).not.toBe(0); // Sunday
         expect(day).not.toBe(6); // Saturday
@@ -102,7 +108,7 @@ describe('calendar.ts', () => {
 
     it('should return ISO string format', () => {
       const slots = generateTimeSlots();
-      slots.forEach(slot => {
+      slots.forEach((slot) => {
         expect(slot).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       });
     });
@@ -112,7 +118,7 @@ describe('calendar.ts', () => {
       vi.setSystemTime(new Date('2026-07-15T12:00:00Z'));
 
       const slots = generateTimeSlots();
-      const utcHours = slots.map(s => new Date(s).getUTCHours());
+      const utcHours = slots.map((s) => new Date(s).getUTCHours());
       // 10am EDT = 14 UTC, 2pm EDT = 18 UTC, 4pm EDT = 20 UTC
       expect(utcHours).toEqual([14, 18, 20]);
     });
@@ -122,7 +128,7 @@ describe('calendar.ts', () => {
       vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
 
       const slots = generateTimeSlots();
-      const utcHours = slots.map(s => new Date(s).getUTCHours());
+      const utcHours = slots.map((s) => new Date(s).getUTCHours());
       // 10am EST = 15 UTC, 2pm EST = 19 UTC, 4pm EST = 21 UTC
       expect(utcHours).toEqual([15, 19, 21]);
     });
@@ -134,7 +140,7 @@ describe('calendar.ts', () => {
         'Interview with Jane Smith',
         '2026-03-28T14:00:00Z',
         ['jane@techcorp.com'],
-        'Discussion about Senior Engineer role'
+        'Discussion about Senior Engineer role',
       );
 
       expect(event).toBeDefined();
@@ -148,7 +154,7 @@ describe('calendar.ts', () => {
         'Interview',
         '2026-03-28T14:00:00Z',
         [],
-        'Test'
+        'Test',
       );
 
       const start = new Date(event.start.dateTime);
@@ -161,7 +167,7 @@ describe('calendar.ts', () => {
         'Interview',
         '2026-03-28T14:00:00Z',
         [],
-        'Test'
+        'Test',
       );
 
       expect(event.start.timeZone).toBe('America/New_York');
@@ -173,7 +179,7 @@ describe('calendar.ts', () => {
         'Interview',
         '2026-03-28T14:00:00Z',
         ['jane@techcorp.com', 'bob@techcorp.com'],
-        'Test'
+        'Test',
       );
 
       expect(event.attendees).toEqual([
@@ -187,7 +193,7 @@ describe('calendar.ts', () => {
         'Interview with Jane',
         '2026-03-28T14:00:00Z',
         ['jane@techcorp.com'],
-        'Discussion'
+        'Discussion',
       );
 
       expect(mockInsert).toHaveBeenCalledWith({
@@ -205,7 +211,7 @@ describe('calendar.ts', () => {
       await createEvent('Test', '2026-03-28T14:00:00Z', [], 'Test');
 
       expect(mockInsert).toHaveBeenCalledWith(
-        expect.objectContaining({ sendUpdates: 'none' })
+        expect.objectContaining({ sendUpdates: 'none' }),
       );
     });
 
@@ -223,7 +229,7 @@ describe('calendar.ts', () => {
       (config as any).googleRefreshToken = '';
 
       await expect(
-        createEvent('Test', '2026-03-28T14:00:00Z', [], '')
+        createEvent('Test', '2026-03-28T14:00:00Z', [], ''),
       ).rejects.toThrow('Google Calendar credentials not configured');
 
       (config as any).googleRefreshToken = originalToken;
@@ -233,7 +239,7 @@ describe('calendar.ts', () => {
       mockInsert.mockResolvedValueOnce({ data: {} });
 
       await expect(
-        createEvent('Test', '2026-03-28T14:00:00Z', [], '')
+        createEvent('Test', '2026-03-28T14:00:00Z', [], ''),
       ).rejects.toThrow('Failed to create calendar event');
     });
 
@@ -251,7 +257,7 @@ describe('calendar.ts', () => {
               ],
             },
           }),
-        })
+        }),
       );
     });
   });
@@ -271,14 +277,13 @@ describe('calendar.ts', () => {
     });
 
     it('should use the first suggested time', async () => {
-      const suggestedTimes = [
-        '2026-03-30T14:00:00Z',
-        '2026-03-30T18:00:00Z',
-      ];
+      const suggestedTimes = ['2026-03-30T14:00:00Z', '2026-03-30T18:00:00Z'];
 
       const event = await scheduleMeeting(mockRecruiter, suggestedTimes);
 
-      expect(event.start.dateTime).toBe(new Date('2026-03-30T14:00:00Z').toISOString());
+      expect(event.start.dateTime).toBe(
+        new Date('2026-03-30T14:00:00Z').toISOString(),
+      );
     });
 
     it('should include company name in event title', async () => {
@@ -291,7 +296,7 @@ describe('calendar.ts', () => {
           requestBody: expect.objectContaining({
             summary: 'Interview with Jane Smith from TechCorp',
           }),
-        })
+        }),
       );
     });
 
@@ -305,13 +310,17 @@ describe('calendar.ts', () => {
           requestBody: expect.objectContaining({
             description: expect.stringContaining('Jane Smith'),
           }),
-        })
+        }),
       );
 
       const callArgs = mockInsert.mock.calls[0][0];
-      expect(callArgs.requestBody.description).toContain('Senior Technical Recruiter');
+      expect(callArgs.requestBody.description).toContain(
+        'Senior Technical Recruiter',
+      );
       expect(callArgs.requestBody.description).toContain('TechCorp');
-      expect(callArgs.requestBody.description).toContain('[Calendar hold — awaiting reply via LinkedIn]');
+      expect(callArgs.requestBody.description).toContain(
+        '[Calendar hold — awaiting reply via LinkedIn]',
+      );
     });
 
     it('should not pass attendee emails (no recruiter email available)', async () => {
@@ -324,13 +333,13 @@ describe('calendar.ts', () => {
           requestBody: expect.objectContaining({
             attendees: [],
           }),
-        })
+        }),
       );
     });
 
     it('should throw when no suggested time slots are provided', async () => {
       await expect(scheduleMeeting(mockRecruiter, [])).rejects.toThrow(
-        'No suggested time slots available'
+        'No suggested time slots available',
       );
     });
 
@@ -348,7 +357,7 @@ describe('calendar.ts', () => {
           requestBody: expect.objectContaining({
             attendees: [{ email: 'jane@techcorp.com' }],
           }),
-        })
+        }),
       );
     });
   });

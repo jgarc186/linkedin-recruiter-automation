@@ -34,7 +34,14 @@ function mockChrome() {
 
 describe('SELECTORS', () => {
   it('defines fallback chains for all selector groups', () => {
-    const keys = ['container', 'messageGroup', 'senderName', 'senderTitle', 'messageBody', 'messageInput'] as const;
+    const keys = [
+      'container',
+      'messageGroup',
+      'senderName',
+      'senderTitle',
+      'messageBody',
+      'messageInput',
+    ] as const;
     for (const key of keys) {
       expect(SELECTORS[key]).toBeInstanceOf(Array);
       expect(SELECTORS[key].length).toBeGreaterThanOrEqual(2);
@@ -58,7 +65,9 @@ describe('queryFirst', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('returns element without warning when primary selector matches', () => {
     document.body.innerHTML = '<div class="primary"></div>';
@@ -72,7 +81,9 @@ describe('queryFirst', () => {
     document.body.innerHTML = '<div class="fallback"></div>';
     const el = queryFirst(document, ['.primary', '.fallback', '.last']);
     expect(el).not.toBeNull();
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('.fallback'));
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('.fallback'),
+    );
     expect(console.error).not.toHaveBeenCalled();
   });
 
@@ -80,12 +91,15 @@ describe('queryFirst', () => {
     document.body.innerHTML = '<div class="unrelated"></div>';
     const el = queryFirst(document, ['.primary', '.fallback']);
     expect(el).toBeNull();
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[LRA] All selectors failed'));
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('[LRA] All selectors failed'),
+    );
     expect(console.warn).not.toHaveBeenCalled();
   });
 
   it('accepts an Element (not just Document) as root', () => {
-    document.body.innerHTML = '<div id="root"><span class="target"></span></div>';
+    document.body.innerHTML =
+      '<div id="root"><span class="target"></span></div>';
     const root = document.getElementById('root')!;
     const el = queryFirst(root, ['.target']);
     expect(el).not.toBeNull();
@@ -102,10 +116,13 @@ describe('queryAll', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('returns elements without warning when primary selector matches', () => {
-    document.body.innerHTML = '<div class="primary"></div><div class="primary"></div>';
+    document.body.innerHTML =
+      '<div class="primary"></div><div class="primary"></div>';
     const els = queryAll(document, ['.primary', '.fallback']);
     expect(els).toHaveLength(2);
     expect(console.warn).not.toHaveBeenCalled();
@@ -113,10 +130,13 @@ describe('queryAll', () => {
   });
 
   it('returns elements and warns when a fallback selector matches', () => {
-    document.body.innerHTML = '<div class="fallback"></div><div class="fallback"></div>';
+    document.body.innerHTML =
+      '<div class="fallback"></div><div class="fallback"></div>';
     const els = queryAll(document, ['.primary', '.fallback']);
     expect(els).toHaveLength(2);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('.fallback'));
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('.fallback'),
+    );
     expect(console.error).not.toHaveBeenCalled();
   });
 
@@ -124,12 +144,15 @@ describe('queryAll', () => {
     document.body.innerHTML = '<div class="unrelated"></div>';
     const els = queryAll(document, ['.primary', '.fallback']);
     expect(els).toEqual([]);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[LRA] All selectors failed'));
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('[LRA] All selectors failed'),
+    );
     expect(console.warn).not.toHaveBeenCalled();
   });
 
   it('accepts an Element (not just Document) as root', () => {
-    document.body.innerHTML = '<div id="root"><span class="item"></span><span class="item"></span></div>';
+    document.body.innerHTML =
+      '<div id="root"><span class="item"></span><span class="item"></span></div>';
     const root = document.getElementById('root')!;
     const els = queryAll(root, ['.item']);
     expect(els).toHaveLength(2);
@@ -145,7 +168,9 @@ describe('extractMessageData - fallback selectors', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('reads name/title/body from second-level data-* fallback attributes', () => {
     const el = document.createElement('div');
@@ -198,7 +223,9 @@ describe('detectNewMessages - fallback selectors', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('finds the container via the data-view-name fallback attribute', () => {
     document.body.innerHTML = `
@@ -215,7 +242,7 @@ describe('detectNewMessages - fallback selectors', () => {
 
     expect(messages).toHaveLength(1);
     expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining('[data-view-name="messaging-thread-container"]')
+      expect.stringContaining('[data-view-name="messaging-thread-container"]'),
     );
   });
 
@@ -233,7 +260,9 @@ describe('detectNewMessages - fallback selectors', () => {
     const messages = detectNewMessages();
 
     expect(messages).toHaveLength(1);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[data-thread-id]'));
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('[data-thread-id]'),
+    );
   });
 
   it('finds message body via the [data-message-body] fallback attribute', () => {
@@ -250,7 +279,9 @@ describe('detectNewMessages - fallback selectors', () => {
     const messages = detectNewMessages();
 
     expect(messages).toHaveLength(1);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[data-message-body]'));
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('[data-message-body]'),
+    );
   });
 
   it('returns empty array and logs error when no message groups match any selector', () => {
@@ -263,7 +294,9 @@ describe('detectNewMessages - fallback selectors', () => {
     const messages = detectNewMessages();
 
     expect(messages).toHaveLength(0);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[LRA] All selectors failed'));
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('[LRA] All selectors failed'),
+    );
   });
 });
 
@@ -278,7 +311,9 @@ describe('injectReplyButton - fallback container', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('injects reply button when container is found via fallback selector', () => {
     document.body.innerHTML = `
@@ -289,9 +324,11 @@ describe('injectReplyButton - fallback container', () => {
 
     injectReplyButton('thread_inject_fb', 'Fallback reply');
 
-    expect(document.querySelector('[data-reply-thread="thread_inject_fb"]')).not.toBeNull();
+    expect(
+      document.querySelector('[data-reply-thread="thread_inject_fb"]'),
+    ).not.toBeNull();
     expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining('[data-view-name="messaging-thread-container"]')
+      expect.stringContaining('[data-view-name="messaging-thread-container"]'),
     );
   });
 });
@@ -311,7 +348,9 @@ describe('sendReply - fallback input selector', () => {
     vi.spyOn(document, 'createRange').mockReturnValue(mockRange as any);
     vi.spyOn(window, 'getSelection').mockReturnValue(mockSelection as any);
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('types reply into input found via [data-placeholder][contenteditable] fallback', () => {
     document.body.innerHTML = `
@@ -319,17 +358,19 @@ describe('sendReply - fallback input selector', () => {
            contenteditable="true"
            data-thread-id="thread_input_fb"></div>
     `;
-    const input = document.querySelector('[data-placeholder][contenteditable]') as HTMLElement;
+    const input = document.querySelector(
+      '[data-placeholder][contenteditable]',
+    ) as HTMLElement;
     const dispatchSpy = vi.spyOn(input, 'dispatchEvent');
 
     sendReply('thread_input_fb', 'Fallback input reply');
 
     expect(input.textContent).toBe('Fallback input reply');
     expect(dispatchSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'input', inputType: 'insertText' })
+      expect.objectContaining({ type: 'input', inputType: 'insertText' }),
     );
     expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining('[data-placeholder][contenteditable]')
+      expect.stringContaining('[data-placeholder][contenteditable]'),
     );
   });
 });

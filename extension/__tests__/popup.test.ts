@@ -47,7 +47,7 @@ describe('popup.ts', () => {
       await getConnectionStatus('http://custom:9000');
       expect(mockFetch).toHaveBeenCalledWith(
         'http://custom:9000/health',
-        expect.objectContaining({ signal: expect.any(AbortSignal) })
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
   });
@@ -118,11 +118,14 @@ describe('popup.ts', () => {
       (global as any).chrome = {
         storage: {
           local: {
-            get: vi.fn().mockResolvedValueOnce({
-              settings: { webhookUrl: 'http://localhost:8000' },
-            }).mockResolvedValueOnce({
-              reply_thread_1: { draftedReply: 'Hi' },
-            }),
+            get: vi
+              .fn()
+              .mockResolvedValueOnce({
+                settings: { webhookUrl: 'http://localhost:8000' },
+              })
+              .mockResolvedValueOnce({
+                reply_thread_1: { draftedReply: 'Hi' },
+              }),
           },
         },
       };
@@ -130,8 +133,14 @@ describe('popup.ts', () => {
 
       await initPopup();
 
-      expect(document.getElementById('connection-status')!.textContent).toBe('Connected');
-      expect(document.getElementById('status-indicator')!.classList.contains('connected')).toBe(true);
+      expect(document.getElementById('connection-status')!.textContent).toBe(
+        'Connected',
+      );
+      expect(
+        document
+          .getElementById('status-indicator')!
+          .classList.contains('connected'),
+      ).toBe(true);
       expect(document.getElementById('pending-count')!.textContent).toBe('1');
     });
 
@@ -153,8 +162,14 @@ describe('popup.ts', () => {
 
       await initPopup();
 
-      expect(document.getElementById('connection-status')!.textContent).toBe('Disconnected');
-      expect(document.getElementById('status-indicator')!.classList.contains('disconnected')).toBe(true);
+      expect(document.getElementById('connection-status')!.textContent).toBe(
+        'Disconnected',
+      );
+      expect(
+        document
+          .getElementById('status-indicator')!
+          .classList.contains('disconnected'),
+      ).toBe(true);
       expect(document.getElementById('pending-count')!.textContent).toBe('0');
     });
   });

@@ -3,14 +3,8 @@
   "name": "LinkedIn Recruiter Plugin",
   "version": "1.0.0",
   "description": "Automates recruiter message handling on LinkedIn with Telegram approval workflow",
-  "permissions": [
-    "storage",
-    "activeTab",
-    "alarms"
-  ],
-  "host_permissions": [
-    "https://www.linkedin.com/messaging/*"
-  ],
+  "permissions": ["storage", "activeTab", "alarms"],
+  "host_permissions": ["https://www.linkedin.com/messaging/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

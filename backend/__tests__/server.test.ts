@@ -58,15 +58,20 @@ vi.mock('../src/services/telegram.js', () => ({
 
 // Mock calendar service
 vi.mock('../src/services/calendar.js', () => ({
-  generateTimeSlots: vi.fn().mockReturnValue([
-    '2026-03-30T14:00:00.000Z',
-    '2026-03-30T18:00:00.000Z',
-    '2026-03-30T20:00:00.000Z',
-  ]),
+  generateTimeSlots: vi
+    .fn()
+    .mockReturnValue([
+      '2026-03-30T14:00:00.000Z',
+      '2026-03-30T18:00:00.000Z',
+      '2026-03-30T20:00:00.000Z',
+    ]),
   scheduleMeeting: vi.fn().mockResolvedValue({
     id: 'event_123',
     summary: 'Interview with Recruiter from Company',
-    start: { dateTime: '2026-03-30T14:00:00.000Z', timeZone: 'America/New_York' },
+    start: {
+      dateTime: '2026-03-30T14:00:00.000Z',
+      timeZone: 'America/New_York',
+    },
     end: { dateTime: '2026-03-30T15:00:00.000Z', timeZone: 'America/New_York' },
   }),
 }));
@@ -85,9 +90,20 @@ vi.mock('../src/db/database.js', () => ({
   getPendingReplies: vi.fn().mockReturnValue([]),
 }));
 
-import { sendApprovalRequest, handleCallbackQuery, sendCalendarErrorNotification } from '../src/services/telegram.js';
-import { generateTimeSlots, scheduleMeeting } from '../src/services/calendar.js';
-import { getMessage, getPendingReplies, updateMessageStatus } from '../src/db/database.js';
+import {
+  sendApprovalRequest,
+  handleCallbackQuery,
+  sendCalendarErrorNotification,
+} from '../src/services/telegram.js';
+import {
+  generateTimeSlots,
+  scheduleMeeting,
+} from '../src/services/calendar.js';
+import {
+  getMessage,
+  getPendingReplies,
+  updateMessageStatus,
+} from '../src/db/database.js';
 
 describe('webhook routes', () => {
   let app: FastifyInstance;
@@ -163,7 +179,11 @@ describe('webhook routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/webhook/message',
-        payload: { message_id: 'msg_123', thread_id: 'thread_456', sender: { name: 'Test', title: 'Test', company: 'Test' } },
+        payload: {
+          message_id: 'msg_123',
+          thread_id: 'thread_456',
+          sender: { name: 'Test', title: 'Test', company: 'Test' },
+        },
         headers: { 'X-API-Key': 'wrong-key' },
       });
       expect(response.statusCode).toBe(401);
@@ -173,7 +193,11 @@ describe('webhook routes', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/webhook/message',
-        payload: { message_id: 'msg_123', thread_id: 'thread_456', sender: { name: 'Test', title: 'Test', company: 'Test' } },
+        payload: {
+          message_id: 'msg_123',
+          thread_id: 'thread_456',
+          sender: { name: 'Test', title: 'Test', company: 'Test' },
+        },
       });
       expect(response.statusCode).toBe(401);
     });
@@ -193,7 +217,9 @@ describe('webhook routes', () => {
     };
 
     it('should accept valid webhook payload', async () => {
-      const response = await app.inject(authPost('/webhook/message', validMessage));
+      const response = await app.inject(
+        authPost('/webhook/message', validMessage),
+      );
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.payload);
@@ -203,12 +229,19 @@ describe('webhook routes', () => {
     });
 
     it('should reject missing required fields - no sender', async () => {
-      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456' }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          message_id: 'msg_123',
+          thread_id: 'thread_456',
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject missing required fields - no thread_id', async () => {
-      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123' }));
+      const response = await app.inject(
+        authPost('/webhook/message', { message_id: 'msg_123' }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
@@ -218,22 +251,44 @@ describe('webhook routes', () => {
     });
 
     it('should reject when sender is not an object', async () => {
-      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456', sender: 'not-an-object', content: 'test', timestamp: '2026-01-01' }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          message_id: 'msg_123',
+          thread_id: 'thread_456',
+          sender: 'not-an-object',
+          content: 'test',
+          timestamp: '2026-01-01',
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject when sender.name is missing', async () => {
-      const response = await app.inject(authPost('/webhook/message', { message_id: 'msg_123', thread_id: 'thread_456', sender: { title: 'B', company: 'C' }, content: 'test', timestamp: '2026-01-01' }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          message_id: 'msg_123',
+          thread_id: 'thread_456',
+          sender: { title: 'B', company: 'C' },
+          content: 'test',
+          timestamp: '2026-01-01',
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should return 500 when sendApprovalRequest throws', async () => {
-      vi.mocked(sendApprovalRequest).mockRejectedValueOnce(new Error('Telegram API error'));
+      vi.mocked(sendApprovalRequest).mockRejectedValueOnce(
+        new Error('Telegram API error'),
+      );
 
-      const response = await app.inject(authPost('/webhook/message', validMessage));
+      const response = await app.inject(
+        authPost('/webhook/message', validMessage),
+      );
 
       expect(response.statusCode).toBe(500);
-      expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
+      expect(JSON.parse(response.payload)).toEqual({
+        error: 'Internal server error',
+      });
     });
   });
 
@@ -256,24 +311,37 @@ describe('webhook routes', () => {
     });
 
     it('should reject missing message_id', async () => {
-      const response = await app.inject(authPost('/webhook/reply', { drafted_reply: 'Hello' }));
+      const response = await app.inject(
+        authPost('/webhook/reply', { drafted_reply: 'Hello' }),
+      );
 
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject missing drafted_reply', async () => {
-      const response = await app.inject(authPost('/webhook/reply', { message_id: 'msg_123' }));
+      const response = await app.inject(
+        authPost('/webhook/reply', { message_id: 'msg_123' }),
+      );
 
       expect(response.statusCode).toBe(400);
     });
 
     it('should return 500 when updateMessageStatus throws', async () => {
-      vi.mocked(updateMessageStatus).mockImplementationOnce(() => { throw new Error('DB error'); });
+      vi.mocked(updateMessageStatus).mockImplementationOnce(() => {
+        throw new Error('DB error');
+      });
 
-      const response = await app.inject(authPost('/webhook/reply', { message_id: 'msg_123', drafted_reply: 'Hi there' }));
+      const response = await app.inject(
+        authPost('/webhook/reply', {
+          message_id: 'msg_123',
+          drafted_reply: 'Hi there',
+        }),
+      );
 
       expect(response.statusCode).toBe(500);
-      expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
+      expect(JSON.parse(response.payload)).toEqual({
+        error: 'Internal server error',
+      });
     });
   });
 
@@ -329,7 +397,9 @@ describe('webhook routes', () => {
     });
 
     it('should return 500 when handleCallbackQuery throws', async () => {
-      vi.mocked(handleCallbackQuery).mockRejectedValueOnce(new Error('Invalid data'));
+      vi.mocked(handleCallbackQuery).mockRejectedValueOnce(
+        new Error('Invalid data'),
+      );
 
       const response = await app.inject({
         method: 'POST',
@@ -344,7 +414,9 @@ describe('webhook routes', () => {
       });
 
       expect(response.statusCode).toBe(500);
-      expect(JSON.parse(response.payload)).toEqual({ error: 'Internal server error' });
+      expect(JSON.parse(response.payload)).toEqual({
+        error: 'Internal server error',
+      });
     });
 
     it('should generate time slots and schedule meeting for lets_talk action', async () => {
@@ -408,7 +480,9 @@ describe('webhook routes', () => {
         message_id: 'msg_fail',
         action: 'lets_talk',
       });
-      vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Calendar API error'));
+      vi.mocked(scheduleMeeting).mockRejectedValueOnce(
+        new Error('Calendar API error'),
+      );
 
       const response = await app.inject({
         method: 'POST',
@@ -432,7 +506,7 @@ describe('webhook routes', () => {
       expect(vi.mocked(sendCalendarErrorNotification)).toHaveBeenCalledWith(
         expect.any(Object),
         'Calendar API error',
-        '123456789'
+        '123456789',
       );
     });
 
@@ -441,8 +515,12 @@ describe('webhook routes', () => {
         message_id: 'msg_double_fail',
         action: 'lets_talk',
       });
-      vi.mocked(scheduleMeeting).mockRejectedValueOnce(new Error('Calendar API error'));
-      vi.mocked(sendCalendarErrorNotification).mockRejectedValueOnce(new Error('Telegram down'));
+      vi.mocked(scheduleMeeting).mockRejectedValueOnce(
+        new Error('Calendar API error'),
+      );
+      vi.mocked(sendCalendarErrorNotification).mockRejectedValueOnce(
+        new Error('Telegram down'),
+      );
 
       const response = await app.inject({
         method: 'POST',
@@ -477,7 +555,10 @@ describe('webhook routes', () => {
           callback_query: {
             id: 'cb_draft',
             data: '{"message_id":"msg_draft","action":"lets_talk"}',
-            message: { chat: { id: 123, first_name: 'Recruiter' }, message_id: 999 },
+            message: {
+              chat: { id: 123, first_name: 'Recruiter' },
+              message_id: 999,
+            },
           },
         },
         headers: { 'X-Telegram-Bot-Api-Secret-Token': 'test-webhook-secret' },
@@ -533,7 +614,11 @@ describe('webhook routes', () => {
     const baseMessage = {
       message_id: 'msg_123',
       thread_id: 'thread_456',
-      sender: { name: 'Jane Smith', title: 'Senior Technical Recruiter', company: 'TechCorp' },
+      sender: {
+        name: 'Jane Smith',
+        title: 'Senior Technical Recruiter',
+        company: 'TechCorp',
+      },
       content: 'I have an opportunity for you',
       timestamp: '2026-03-26T17:00:00Z',
     };
@@ -544,32 +629,59 @@ describe('webhook routes', () => {
     };
 
     it('should reject content exceeding 10,000 chars', async () => {
-      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, content: 'x'.repeat(10001) }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          ...baseMessage,
+          content: 'x'.repeat(10001),
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject sender.name exceeding 100 chars', async () => {
-      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, sender: { ...baseMessage.sender, name: 'a'.repeat(101) } }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          ...baseMessage,
+          sender: { ...baseMessage.sender, name: 'a'.repeat(101) },
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject message_id exceeding 128 chars', async () => {
-      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, message_id: 'x'.repeat(129) }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          ...baseMessage,
+          message_id: 'x'.repeat(129),
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject drafted_reply exceeding 10,000 chars', async () => {
-      const response = await app.inject(authPost('/webhook/reply', { ...baseReply, drafted_reply: 'x'.repeat(10001) }));
+      const response = await app.inject(
+        authPost('/webhook/reply', {
+          ...baseReply,
+          drafted_reply: 'x'.repeat(10001),
+        }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should reject invalid user_choice value', async () => {
-      const response = await app.inject(authPost('/webhook/reply', { ...baseReply, user_choice: 'invalid' }));
+      const response = await app.inject(
+        authPost('/webhook/reply', { ...baseReply, user_choice: 'invalid' }),
+      );
       expect(response.statusCode).toBe(400);
     });
 
     it('should accept content at exactly 10,000 chars', async () => {
-      const response = await app.inject(authPost('/webhook/message', { ...baseMessage, content: 'x'.repeat(10000) }));
+      const response = await app.inject(
+        authPost('/webhook/message', {
+          ...baseMessage,
+          content: 'x'.repeat(10000),
+        }),
+      );
       expect(response.statusCode).toBe(200);
     });
   });
@@ -693,7 +805,9 @@ describe('server.ts - createApp & start', () => {
     it('should not reflect X-Forwarded-Host in hostname when trustProxy is false', async () => {
       const { createApp } = await import('../src/server.js');
       const app = await createApp();
-      app.get('/debug/hostname', async (request) => ({ hostname: request.hostname }));
+      app.get('/debug/hostname', async (request) => ({
+        hostname: request.hostname,
+      }));
 
       const response = await app.inject({
         method: 'GET',
@@ -771,11 +885,21 @@ describe('server.ts - createApp & start', () => {
       const app = await createApp();
 
       for (let i = 0; i < 10; i++) {
-        const response = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_rl_${i}` }));
+        const response = await app.inject(
+          authPost('/webhook/message', {
+            ...validMessage,
+            message_id: `msg_rl_${i}`,
+          }),
+        );
         expect(response.statusCode).toBe(200);
       }
 
-      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_rl_11' }));
+      const blocked = await app.inject(
+        authPost('/webhook/message', {
+          ...validMessage,
+          message_id: 'msg_rl_11',
+        }),
+      );
       expect(blocked.statusCode).toBe(429);
 
       await app.close();
@@ -786,10 +910,20 @@ describe('server.ts - createApp & start', () => {
       const app = await createApp();
 
       for (let i = 0; i < 10; i++) {
-        await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_ra_${i}` }));
+        await app.inject(
+          authPost('/webhook/message', {
+            ...validMessage,
+            message_id: `msg_ra_${i}`,
+          }),
+        );
       }
 
-      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_ra_11' }));
+      const blocked = await app.inject(
+        authPost('/webhook/message', {
+          ...validMessage,
+          message_id: 'msg_ra_11',
+        }),
+      );
       expect(blocked.statusCode).toBe(429);
       expect(blocked.headers['retry-after']).toBeDefined();
 
@@ -802,11 +936,21 @@ describe('server.ts - createApp & start', () => {
 
       // Exhaust the limit for 'test-api-key'
       for (let i = 0; i < 10; i++) {
-        await app.inject(authPost('/webhook/message', { ...validMessage, message_id: `msg_iso_${i}` }));
+        await app.inject(
+          authPost('/webhook/message', {
+            ...validMessage,
+            message_id: `msg_iso_${i}`,
+          }),
+        );
       }
 
       // 'test-api-key' is now rate-limited
-      const blocked = await app.inject(authPost('/webhook/message', { ...validMessage, message_id: 'msg_iso_11' }));
+      const blocked = await app.inject(
+        authPost('/webhook/message', {
+          ...validMessage,
+          message_id: 'msg_iso_11',
+        }),
+      );
       expect(blocked.statusCode).toBe(429);
 
       // A different key has its own fresh counter — rate limit passes, auth fails (401 not 429)

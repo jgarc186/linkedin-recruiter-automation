@@ -67,3 +67,17 @@ npm run build
 ### Environment
 
 Backend requires a `.env` file — see `backend/.env.example` for all required variables. Key vars: `EXTENSION_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_USER_ID`, `TELEGRAM_WEBHOOK_SECRET`, `EXTENSION_ID`, Google Calendar OAuth credentials.
+
+### Pre-commit Hooks
+
+Husky + lint-staged are wired up to block bad commits. Hooks install automatically via the root `prepare` script — no manual setup needed after `npm install`.
+
+On `git commit`, `.husky/pre-commit` runs in order:
+
+1. `lint-staged` — runs `eslint --fix` and `prettier --write` on staged files only (config in root `package.json` under `"lint-staged"`).
+2. `npm run typecheck` — full project type check (can't be scoped to staged files).
+3. `npm test` — full Vitest suite for each workspace.
+
+Because typecheck and tests run against the whole project, backend tests require `backend/.env` to be configured (see above) or they'll fail locally even on unrelated changes.
+
+To skip the hooks in a genuine emergency (e.g. committing a WIP to a personal branch), use `git commit --no-verify` — but any skipped checks still run in CI, so this only defers the problem.

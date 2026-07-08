@@ -1,7 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { initDatabase, saveMessage, getMessage, updateMessageStatus } from '../src/db/database.js';
+import {
+  initDatabase,
+  saveMessage,
+  getMessage,
+  updateMessageStatus,
+} from '../src/db/database.js';
 import { savePendingReply, getPendingReplies } from '../src/db/database.js';
-import type { WebhookMessagePayload, AnalysisResult, WebhookReplyPayload } from '../../../shared/types.js';
+import type {
+  WebhookMessagePayload,
+  AnalysisResult,
+  WebhookReplyPayload,
+} from '../../../shared/types.js';
 import type Database from 'better-sqlite3';
 
 describe('database integration tests (real SQLite)', () => {
@@ -102,8 +111,13 @@ describe('database integration tests (real SQLite)', () => {
       expect(replies[0].message_id).toBe('msg_001');
       expect(replies[0].thread_id).toBe('thread_001');
       expect(replies[0].user_choice).toBe('lets_talk');
-      expect(replies[0].drafted_reply).toBe('Hi Jane, thanks for reaching out!');
-      expect(replies[0].suggested_times).toEqual(['2026-03-30T14:00:00.000Z', '2026-03-30T18:00:00.000Z']);
+      expect(replies[0].drafted_reply).toBe(
+        'Hi Jane, thanks for reaching out!',
+      );
+      expect(replies[0].suggested_times).toEqual([
+        '2026-03-30T14:00:00.000Z',
+        '2026-03-30T18:00:00.000Z',
+      ]);
     });
 
     it('should mark replies as delivered after retrieval', () => {

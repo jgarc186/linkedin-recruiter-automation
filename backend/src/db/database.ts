@@ -1,5 +1,10 @@
 import Database from 'better-sqlite3';
-import type { WebhookMessagePayload, WebhookReplyPayload, AnalysisResult, MessageStatus } from '../../../shared/types.js';
+import type {
+  WebhookMessagePayload,
+  WebhookReplyPayload,
+  AnalysisResult,
+  MessageStatus,
+} from '../../../shared/types.js';
 
 export interface StoredMessage {
   id: string;
@@ -56,7 +61,7 @@ export function initDatabase(path: string = ':memory:'): Database.Database {
 export function saveMessage(
   db: Database.Database,
   message: WebhookMessagePayload,
-  analysis: AnalysisResult
+  analysis: AnalysisResult,
 ): void {
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO messages (
@@ -85,7 +90,7 @@ export function saveMessage(
 
 export function getMessage(
   db: Database.Database,
-  messageId: string
+  messageId: string,
 ): StoredMessage | null {
   const stmt = db.prepare('SELECT * FROM messages WHERE id = ?');
   const row = stmt.get(messageId) as StoredMessage | undefined;
@@ -95,7 +100,7 @@ export function getMessage(
 export function updateMessageStatus(
   db: Database.Database,
   messageId: string,
-  status: MessageStatus
+  status: MessageStatus,
 ): void {
   const stmt = db.prepare('UPDATE messages SET status = ? WHERE id = ?');
   stmt.run(status, messageId);
@@ -103,7 +108,7 @@ export function updateMessageStatus(
 
 export function savePendingReply(
   db: Database.Database,
-  reply: WebhookReplyPayload
+  reply: WebhookReplyPayload,
 ): void {
   const stmt = db.prepare(`
     INSERT INTO pending_replies (message_id, thread_id, user_choice, drafted_reply, suggested_times)
@@ -115,15 +120,21 @@ export function savePendingReply(
     thread_id: reply.thread_id,
     user_choice: reply.user_choice,
     drafted_reply: reply.drafted_reply,
-    suggested_times: reply.suggested_times ? JSON.stringify(reply.suggested_times) : null,
+    suggested_times: reply.suggested_times
+      ? JSON.stringify(reply.suggested_times)
+      : null,
   });
 }
 
 export function getPendingReplies(
-  db: Database.Database
+  db: Database.Database,
 ): WebhookReplyPayload[] {
-  const select = db.prepare('SELECT * FROM pending_replies WHERE delivered = 0 ORDER BY id');
-  const update = db.prepare('UPDATE pending_replies SET delivered = 1 WHERE delivered = 0');
+  const select = db.prepare(
+    'SELECT * FROM pending_replies WHERE delivered = 0 ORDER BY id',
+  );
+  const update = db.prepare(
+    'UPDATE pending_replies SET delivered = 1 WHERE delivered = 0',
+  );
 
   const transaction = db.transaction(() => {
     const rows = select.all() as Array<{
@@ -139,11 +150,13 @@ export function getPendingReplies(
 
   const rows = transaction.exclusive();
 
-  return rows.map(row => ({
+  return rows.map((row) => ({
     message_id: row.message_id,
     thread_id: row.thread_id,
     user_choice: row.user_choice,
     drafted_reply: row.drafted_reply,
-    suggested_times: row.suggested_times ? JSON.parse(row.suggested_times) : undefined,
+    suggested_times: row.suggested_times
+      ? JSON.parse(row.suggested_times)
+      : undefined,
   }));
 }

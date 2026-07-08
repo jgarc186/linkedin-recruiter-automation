@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { initDatabase, saveMessage, getMessage, updateMessageStatus } from '../src/db/database.js';
-import type { WebhookMessagePayload, AnalysisResult } from '../../../shared/types.js';
+import {
+  initDatabase,
+  saveMessage,
+  getMessage,
+  updateMessageStatus,
+} from '../src/db/database.js';
+import type {
+  WebhookMessagePayload,
+  AnalysisResult,
+} from '../../../shared/types.js';
 
 // Mock better-sqlite3
 vi.mock('better-sqlite3', () => {
@@ -71,7 +79,9 @@ describe('database.ts', () => {
 
       saveMessage(mockDb, mockPayload, mockAnalysis);
 
-      expect(mockDb.prepare).toHaveBeenCalledWith(expect.stringContaining('INSERT OR IGNORE'));
+      expect(mockDb.prepare).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT OR IGNORE'),
+      );
     });
   });
 
@@ -119,7 +129,9 @@ describe('database.ts', () => {
 
       updateMessageStatus(mockDb, 'msg_001', 'approved');
 
-      expect(mockDb.prepare).toHaveBeenCalledWith(expect.stringContaining('UPDATE messages'));
+      expect(mockDb.prepare).toHaveBeenCalledWith(
+        expect.stringContaining('UPDATE messages'),
+      );
       expect(mockRun).toHaveBeenCalledWith('approved', 'msg_001');
     });
   });

@@ -29,7 +29,9 @@ vi.mock('grammy', () => ({
 
 vi.mock('../src/services/telegram.js', () => ({
   sendApprovalRequest: vi.fn().mockResolvedValue(undefined),
-  handleCallbackQuery: vi.fn().mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
+  handleCallbackQuery: vi
+    .fn()
+    .mockResolvedValue({ message_id: 'msg_123', action: 'lets_talk' }),
 }));
 
 vi.mock('../src/services/calendar.js', () => ({
@@ -39,8 +41,12 @@ vi.mock('../src/services/calendar.js', () => ({
 
 vi.mock('../src/db/database.js', () => ({
   initDatabase: vi.fn().mockReturnValue({
-    prepare: vi.fn().mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
-    transaction: vi.fn().mockReturnValue({ exclusive: vi.fn().mockReturnValue([]) }),
+    prepare: vi
+      .fn()
+      .mockReturnValue({ run: vi.fn(), get: vi.fn(), all: vi.fn() }),
+    transaction: vi
+      .fn()
+      .mockReturnValue({ exclusive: vi.fn().mockReturnValue([]) }),
     exec: vi.fn(),
     close: vi.fn(),
   }),
@@ -85,13 +91,15 @@ describe('API docs (non-production)', () => {
         '/webhook/reply',
         '/webhook/telegram/callback',
         '/webhook/pending-replies',
-      ])
+      ]),
     );
 
     expect(spec.paths['/webhook/message'].post.responses).toHaveProperty('200');
     expect(spec.paths['/webhook/message'].post.responses).toHaveProperty('401');
     expect(spec.paths['/webhook/message'].post.responses).toHaveProperty('500');
-    expect(spec.paths['/webhook/pending-replies'].get.responses).toHaveProperty('200');
+    expect(spec.paths['/webhook/pending-replies'].get.responses).toHaveProperty(
+      '200',
+    );
 
     expect(spec.components.securitySchemes).toHaveProperty('apiKey');
     expect(spec.components.securitySchemes).toHaveProperty('requestSignature');

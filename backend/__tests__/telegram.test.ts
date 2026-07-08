@@ -46,7 +46,7 @@ describe('telegram.ts', () => {
       const longId = 'msg_thread_12345_1711468800000';
       const keyboard = createInlineKeyboard(longId);
 
-      keyboard[0].forEach(button => {
+      keyboard[0].forEach((button) => {
         const bytes = Buffer.byteLength(button.callback_data, 'utf8');
         expect(bytes).toBeLessThanOrEqual(64);
       });
@@ -72,7 +72,7 @@ describe('telegram.ts', () => {
       expect(mockBot.sendMessage).toHaveBeenCalledWith(
         mockUserId,
         expect.stringContaining('Jane Smith'),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
 
@@ -93,9 +93,13 @@ describe('telegram.ts', () => {
     });
 
     it('should throw when sendMessage fails', async () => {
-      mockBot.sendMessage.mockRejectedValueOnce(new Error('Telegram API error'));
+      mockBot.sendMessage.mockRejectedValueOnce(
+        new Error('Telegram API error'),
+      );
 
-      await expect(sendApprovalRequest(mockMessage, mockUserId)).rejects.toThrow('Telegram API error');
+      await expect(
+        sendApprovalRequest(mockMessage, mockUserId),
+      ).rejects.toThrow('Telegram API error');
     });
 
     it('should truncate long messages to 500 chars', async () => {
@@ -123,9 +127,29 @@ describe('telegram.ts', () => {
       await sendApprovalRequest(markdownMessage, mockUserId);
 
       const text = mockBot.sendMessage.mock.calls[0][1];
-      const expectedEscapedChars = ['\\_', '\\*', '\\[', '\\]', '\\(', '\\)', '\\~', '\\`', '\\>', '\\#', '\\+', '\\-', '\\=', '\\|', '\\{', '\\}', '\\.', '\\!', '\\\\'];
+      const expectedEscapedChars = [
+        '\\_',
+        '\\*',
+        '\\[',
+        '\\]',
+        '\\(',
+        '\\)',
+        '\\~',
+        '\\`',
+        '\\>',
+        '\\#',
+        '\\+',
+        '\\-',
+        '\\=',
+        '\\|',
+        '\\{',
+        '\\}',
+        '\\.',
+        '\\!',
+        '\\\\',
+      ];
 
-      expectedEscapedChars.forEach(char => {
+      expectedEscapedChars.forEach((char) => {
         expect(text).toContain(char);
       });
 
@@ -163,13 +187,17 @@ describe('telegram.ts', () => {
         message: { chat: { id: 123456789 }, message_id: 999 },
       };
 
-      await expect(handleCallbackQuery(noDataQuery as any)).rejects.toThrow('No callback data');
+      await expect(handleCallbackQuery(noDataQuery as any)).rejects.toThrow(
+        'No callback data',
+      );
     });
 
     it('should handle invalid JSON', async () => {
       const invalidQuery = { ...mockQuery, data: 'invalid json' };
 
-      await expect(handleCallbackQuery(invalidQuery as any)).rejects.toThrow('Invalid callback data format');
+      await expect(handleCallbackQuery(invalidQuery as any)).rejects.toThrow(
+        'Invalid callback data format',
+      );
     });
 
     it('should handle callback without message (no confirmation)', async () => {
@@ -192,12 +220,12 @@ describe('telegram.ts', () => {
       expect(mockBot.sendMessage).toHaveBeenCalledWith(
         123456789,
         expect.stringContaining('*You selected:*'),
-        { parse_mode: 'MarkdownV2' }
+        { parse_mode: 'MarkdownV2' },
       );
       expect(mockBot.editMessageReplyMarkup).toHaveBeenCalledWith(
         123456789,
         999,
-        { reply_markup: { inline_keyboard: [] } }
+        { reply_markup: { inline_keyboard: [] } },
       );
     });
 
@@ -205,7 +233,11 @@ describe('telegram.ts', () => {
       const tellMoreQuery = {
         ...mockQuery,
         data: '{"m": "msg_123", "a": "tm"}',
-        message: { chat: { id: 123456789 }, message_id: 999, text: 'Original message' },
+        message: {
+          chat: { id: 123456789 },
+          message_id: 999,
+          text: 'Original message',
+        },
       };
 
       await handleCallbackQuery(tellMoreQuery as any);
@@ -218,7 +250,11 @@ describe('telegram.ts', () => {
     it('should allow message_id = 0 with non-null checks', async () => {
       const zeroMessageIdQuery = {
         ...mockQuery,
-        message: { chat: { id: 123456789 }, message_id: 0, text: 'Original message' },
+        message: {
+          chat: { id: 123456789 },
+          message_id: 0,
+          text: 'Original message',
+        },
       };
 
       await handleCallbackQuery(zeroMessageIdQuery as any);
@@ -227,7 +263,7 @@ describe('telegram.ts', () => {
       expect(mockBot.editMessageReplyMarkup).toHaveBeenCalledWith(
         123456789,
         0,
-        { reply_markup: { inline_keyboard: [] } }
+        { reply_markup: { inline_keyboard: [] } },
       );
     });
   });
@@ -240,17 +276,25 @@ describe('telegram.ts', () => {
     };
 
     it('should send message to the specified user', async () => {
-      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+      await sendCalendarErrorNotification(
+        mockRecruiter,
+        'API quota exceeded',
+        mockUserId,
+      );
 
       expect(mockBot.sendMessage).toHaveBeenCalledWith(
         mockUserId,
         expect.any(String),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
 
     it('should include recruiter name and company in message', async () => {
-      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+      await sendCalendarErrorNotification(
+        mockRecruiter,
+        'API quota exceeded',
+        mockUserId,
+      );
 
       const text = mockBot.sendMessage.mock.calls[0][1];
       expect(text).toContain('Jane Smith');
@@ -258,14 +302,22 @@ describe('telegram.ts', () => {
     });
 
     it('should include the error message', async () => {
-      await sendCalendarErrorNotification(mockRecruiter, 'API quota exceeded', mockUserId);
+      await sendCalendarErrorNotification(
+        mockRecruiter,
+        'API quota exceeded',
+        mockUserId,
+      );
 
       const text = mockBot.sendMessage.mock.calls[0][1];
       expect(text).toContain('API quota exceeded');
     });
 
     it('should use MarkdownV2 parse mode', async () => {
-      await sendCalendarErrorNotification(mockRecruiter, 'some error', mockUserId);
+      await sendCalendarErrorNotification(
+        mockRecruiter,
+        'some error',
+        mockUserId,
+      );
 
       const options = mockBot.sendMessage.mock.calls[0][2];
       expect(options.parse_mode).toBe('MarkdownV2');
@@ -278,7 +330,11 @@ describe('telegram.ts', () => {
         company: 'Tech[Corp]',
       };
 
-      await sendCalendarErrorNotification(specialRecruiter, 'error', mockUserId);
+      await sendCalendarErrorNotification(
+        specialRecruiter,
+        'error',
+        mockUserId,
+      );
 
       const text = mockBot.sendMessage.mock.calls[0][1];
       expect(text).toContain('Jane\\.Smith');
@@ -286,10 +342,12 @@ describe('telegram.ts', () => {
     });
 
     it('should throw when sendMessage fails', async () => {
-      mockBot.sendMessage.mockRejectedValueOnce(new Error('Telegram API error'));
+      mockBot.sendMessage.mockRejectedValueOnce(
+        new Error('Telegram API error'),
+      );
 
       await expect(
-        sendCalendarErrorNotification(mockRecruiter, 'some error', mockUserId)
+        sendCalendarErrorNotification(mockRecruiter, 'some error', mockUserId),
       ).rejects.toThrow('Telegram API error');
     });
   });
