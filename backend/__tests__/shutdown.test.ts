@@ -161,6 +161,34 @@ describe('database onClose hook', () => {
       updateMessageStatus: vi.fn(),
       savePendingReply: vi.fn(),
       getPendingReplies: vi.fn().mockReturnValue([]),
+      cleanupDatabase: vi.fn().mockReturnValue({
+        deletedMessages: 0,
+        deletedPendingReplies: 0,
+        statsBefore: {
+          messageCount: 0,
+          pendingReplyCount: 0,
+          deliveredReplyCount: 0,
+          pageCount: 0,
+          pageSize: 0,
+          sizeBytes: 0,
+        },
+        statsAfter: {
+          messageCount: 0,
+          pendingReplyCount: 0,
+          deliveredReplyCount: 0,
+          pageCount: 0,
+          pageSize: 0,
+          sizeBytes: 0,
+        },
+      }),
+      getDatabaseStats: vi.fn().mockReturnValue({
+        messageCount: 0,
+        pendingReplyCount: 0,
+        deliveredReplyCount: 0,
+        pageCount: 0,
+        pageSize: 0,
+        sizeBytes: 0,
+      }),
     }));
 
     const { createApp } = await import('../src/server.js');

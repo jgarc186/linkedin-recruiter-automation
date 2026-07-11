@@ -12,6 +12,14 @@ export const config = {
   googleRefreshToken: process.env.GOOGLE_REFRESH_TOKEN || '',
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
   extensionId: process.env.EXTENSION_ID || '',
+  databaseRetentionDays: parseInt(
+    process.env.DATABASE_RETENTION_DAYS || '30',
+    10,
+  ),
+  databaseCleanupIntervalMs: parseInt(
+    process.env.DATABASE_CLEANUP_INTERVAL_MS || String(24 * 60 * 60 * 1000),
+    10,
+  ),
 } as const;
 
 export function validateConfig(): void {

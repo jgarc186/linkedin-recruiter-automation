@@ -15,6 +15,8 @@ import {
   updateMessageStatus,
   savePendingReply,
   getPendingReplies,
+  cleanupDatabase,
+  getDatabaseStats,
 } from '../db/database.js';
 import type {
   MessageData,
@@ -38,6 +40,9 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 const UNAUTHENTICATED_PATHS = ['/health', '/webhook/telegram/callback'];
+
+const DEFAULT_RETENTION_DAYS = 30;
+const DEFAULT_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 const senderSchema = {
   type: 'object',
@@ -262,8 +267,55 @@ const pendingRepliesSchema = {
   },
 };
 
+const databaseStatsSchema = {
+  tags: ['health'],
+  summary: 'Database size and row-count metrics (dev/test only)',
+  description:
+    'Not registered when NODE_ENV=production. Requires the extension API key.',
+  security: [{ apiKey: [] }],
+  headers: {
+    type: 'object',
+    properties: {
+      'x-api-key': { type: 'string', description: 'Shared extension API key' },
+    },
+  },
+  response: {
+    200: {
+      description: 'Database statistics',
+      type: 'object',
+      properties: {
+        messageCount: { type: 'number' },
+        pendingReplyCount: { type: 'number' },
+        deliveredReplyCount: { type: 'number' },
+        pageCount: { type: 'number' },
+        pageSize: { type: 'number' },
+        sizeBytes: { type: 'number' },
+      },
+    },
+    401: { description: 'Missing/invalid API key', ...errorResponseSchema },
+    500: { description: 'Internal server error', ...errorResponseSchema },
+  },
+};
+
 const webhookRoutes: FastifyPluginAsync = async (fastify) => {
   const db = initDatabase(config.databasePath);
+
+  const retentionDays = config.databaseRetentionDays || DEFAULT_RETENTION_DAYS;
+  const cleanupIntervalMs =
+    config.databaseCleanupIntervalMs || DEFAULT_CLEANUP_INTERVAL_MS;
+
+  const runDatabaseCleanup = () => {
+    try {
+      const result = cleanupDatabase(db, retentionDays);
+      fastify.log.info(result, 'Database cleanup completed');
+    } catch (error) {
+      fastify.log.error(error, 'Database cleanup failed');
+    }
+  };
+
+  runDatabaseCleanup();
+  const cleanupTimer = setInterval(runDatabaseCleanup, cleanupIntervalMs);
+  cleanupTimer.unref();
 
   // Capture raw body string for HMAC verification
   fastify.addContentTypeParser(
@@ -487,7 +539,24 @@ const webhookRoutes: FastifyPluginAsync = async (fastify) => {
     },
   );
 
+  // Database metrics — dev/test only, never expose in production
+  if (process.env.NODE_ENV !== 'production') {
+    fastify.get(
+      '/debug/database',
+      { schema: databaseStatsSchema, config: { rateLimit: false } },
+      async (request, reply) => {
+        try {
+          reply.send(getDatabaseStats(db));
+        } catch (error) {
+          fastify.log.error(error);
+          reply.status(500).send({ error: 'Internal server error' });
+        }
+      },
+    );
+  }
+
   fastify.addHook('onClose', (_instance, done) => {
+    clearInterval(cleanupTimer);
     db.close();
     done();
   });
