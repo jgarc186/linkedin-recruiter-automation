@@ -84,12 +84,16 @@ export async function saveStorageConfig(config: StorageConfig): Promise<void> {
         chrome.storage.local.set({ [SETTINGS_KEY]: previousLocalSettings }),
       );
     }
-    /* v8 ignore next 3 */
+    // Unreachable: wroteSession only becomes true after the last await in the
+    // try, so nothing left can throw to reach this catch. Kept as defensive
+    // symmetry with the local rollback above.
+    /* v8 ignore start */
     if (wroteSession) {
       rollbackOps.push(
         chrome.storage.session.set({ [API_KEY_KEY]: previousApiKey }),
       );
     }
+    /* v8 ignore stop */
 
     if (rollbackOps.length > 0) {
       await Promise.allSettled(rollbackOps);

@@ -126,6 +126,81 @@ export function savePendingReply(
   });
 }
 
+export interface DatabaseStats {
+  messageCount: number;
+  pendingReplyCount: number;
+  deliveredReplyCount: number;
+  pageCount: number;
+  pageSize: number;
+  sizeBytes: number;
+}
+
+export function getDatabaseStats(db: Database.Database): DatabaseStats {
+  const messageCount = (
+    db.prepare('SELECT COUNT(*) AS count FROM messages').get() as {
+      count: number;
+    }
+  ).count;
+  const pendingReplyCount = (
+    db
+      .prepare(
+        'SELECT COUNT(*) AS count FROM pending_replies WHERE delivered = 0',
+      )
+      .get() as { count: number }
+  ).count;
+  const deliveredReplyCount = (
+    db
+      .prepare(
+        'SELECT COUNT(*) AS count FROM pending_replies WHERE delivered = 1',
+      )
+      .get() as { count: number }
+  ).count;
+  const pageCount = db.pragma('page_count', { simple: true }) as number;
+  const pageSize = db.pragma('page_size', { simple: true }) as number;
+
+  return {
+    messageCount,
+    pendingReplyCount,
+    deliveredReplyCount,
+    pageCount,
+    pageSize,
+    sizeBytes: pageCount * pageSize,
+  };
+}
+
+export interface CleanupResult {
+  deletedMessages: number;
+  deletedPendingReplies: number;
+  statsBefore: DatabaseStats;
+  statsAfter: DatabaseStats;
+}
+
+// Unresolved ('pending') messages are kept regardless of age — only resolved threads expire.
+export function cleanupDatabase(
+  db: Database.Database,
+  retentionDays: number = 30,
+): CleanupResult {
+  const statsBefore = getDatabaseStats(db);
+  const cutoffModifier = `-${Math.max(0, Math.trunc(retentionDays))} days`;
+
+  const deleteMessages = db.prepare(
+    `DELETE FROM messages WHERE status != 'pending' AND created_at < datetime('now', ?)`,
+  );
+  const deletePendingReplies = db.prepare(
+    `DELETE FROM pending_replies WHERE delivered = 1 AND created_at < datetime('now', ?)`,
+  );
+
+  const deletedMessages = deleteMessages.run(cutoffModifier).changes as number;
+  const deletedPendingReplies = deletePendingReplies.run(cutoffModifier)
+    .changes as number;
+
+  db.exec('VACUUM');
+
+  const statsAfter = getDatabaseStats(db);
+
+  return { deletedMessages, deletedPendingReplies, statsBefore, statsAfter };
+}
+
 export function getPendingReplies(
   db: Database.Database,
 ): WebhookReplyPayload[] {

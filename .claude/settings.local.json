@@ -19,7 +19,19 @@
       "Bash(npx tsc *)",
       "Bash(npx --prefix backend vitest run)",
       "Bash(npm view *)",
-      "Bash(npm -v)"
+      "Bash(npm -v)",
+      "Bash(echo \"EXIT_CODE=$?\")",
+      "Bash(tail -5 /tmp_out.txt)",
+      "Bash(npx eslint *)",
+      "Bash(command -v nvm)",
+      "Bash(npm --version)",
+      "Bash(npm rebuild *)",
+      "Bash(nvm list *)",
+      "Bash(node -e \"try{const p=require\\('./package.json'\\);console.log\\(JSON.stringify\\(p.engines||'\\(none\\)'\\)\\)}catch\\(e\\){console.log\\('\\(no root package.json engines\\)'\\)}\")",
+      "Bash(nvm use *)",
+      "Bash(node -e \"const D=require\\('better-sqlite3'\\); const db=new D\\(':memory:'\\); db.exec\\('CREATE TABLE t\\(x\\)'\\); console.log\\('better-sqlite3 OK on', process.version\\);\")",
+      "Bash(node -e \"console.log\\('better-sqlite3', require\\('./node_modules/better-sqlite3/package.json'\\).version\\)\")",
+      "Bash(node *)"
     ]
   }
 }
