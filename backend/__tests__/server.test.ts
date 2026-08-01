@@ -829,6 +829,35 @@ describe('server.ts - createApp & start', () => {
     });
   });
 
+  describe('security headers (@fastify/helmet)', () => {
+    it('should set X-Content-Type-Options: nosniff', async () => {
+      const { createApp } = await import('../src/server.js');
+      const app = await createApp();
+      const response = await app.inject({ method: 'GET', url: '/health' });
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+      await app.close();
+    });
+
+    it('should set X-Frame-Options: DENY', async () => {
+      const { createApp } = await import('../src/server.js');
+      const app = await createApp();
+      const response = await app.inject({ method: 'GET', url: '/health' });
+      expect(response.headers['x-frame-options']).toBe('DENY');
+      await app.close();
+    });
+
+    it('should set a Content-Security-Policy header', async () => {
+      const { createApp } = await import('../src/server.js');
+      const app = await createApp();
+      const response = await app.inject({ method: 'GET', url: '/health' });
+      const csp = response.headers['content-security-policy'];
+      expect(csp).toBeDefined();
+      expect(csp).toContain("default-src 'none'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      await app.close();
+    });
+  });
+
   describe('trustProxy / header spoofing protection (GHSA-444r-cwp2-x5xf)', () => {
     it('should not reflect X-Forwarded-Host in hostname when trustProxy is false', async () => {
       const { createApp } = await import('../src/server.js');
